@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>@iamakmi 활동 모음 · 직접 만든 체험형 웹앱</title>
+<meta name="description" content="카메라·모션, 그리기·프로젝션, 게임, 사진·도구까지 — 직접 만든 체험형 웹앱을 한곳에서 열어보는 활동 모음.">
+<meta property="og:title" content="@iamakmi 활동 모음">
+<meta property="og:description" content="직접 만든 체험형 웹앱 활동 모음 — 누르면 바로 열려요.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#fbf7f2">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🔗%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#fbf7f2;
+    --bg-soft:#f4ece2;
+    --card:#ffffff;
+    --card-line:rgba(120,92,66,.13);
+    --ink:#2c251d;
+    --ink-soft:#6f6355;
+    --ink-faint:#a2958a;
+    --accent:#c2603c;
+    --accent-soft:#f6e3d6;
+    --chip:#ffffff;
+    --chip-line:rgba(120,92,66,.16);
+    --shadow:0 1px 2px rgba(90,66,45,.06), 0 10px 26px -14px rgba(90,66,45,.28);
+    --shadow-lift:0 2px 4px rgba(90,66,45,.07), 0 18px 38px -18px rgba(90,66,45,.36);
+    --radius:22px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#16130f;
+      --bg-soft:#1d1915;
+      --card:#211c17;
+      --card-line:rgba(255,232,205,.10);
+      --ink:#f3ece2;
+      --ink-soft:#c3b6a7;
+      --ink-faint:#8d8174;
+      --accent:#e8886a;
+      --accent-soft:#3a2a20;
+      --chip:#211c17;
+      --chip-line:rgba(255,232,205,.14);
+      --shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 30px -16px rgba(0,0,0,.7);
+      --shadow-lift:0 2px 5px rgba(0,0,0,.45), 0 20px 40px -18px rgba(0,0,0,.8);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    background:
+      radial-gradient(900px 520px at 12% -8%, rgba(242,190,140,.30), transparent 68%),
+      radial-gradient(800px 480px at 92% 4%, rgba(168,205,222,.24), transparent 66%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    min-height:100dvh;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px 72px}
+
+  /* ── header ── */
+  header.top{padding:44px 0 18px}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:12.5px;font-weight:700;letter-spacing:.02em;
+    color:var(--accent);background:var(--accent-soft);
+    padding:6px 12px;border-radius:999px;
+  }
+  h1{
+    margin:16px 0 0;
+    font-size:clamp(26px,5.2vw,40px);
+    line-height:1.22;letter-spacing:-.02em;font-weight:800;
+  }
+  h1 .handle{color:var(--accent)}
+  .sub{margin:12px 0 0;color:var(--ink-soft);font-size:15px;max-width:56ch}
+  .count{
+    display:inline-block;margin-left:8px;
+    font-size:13px;font-weight:700;color:var(--ink-soft);
+    border:1px solid var(--chip-line);border-radius:999px;padding:2px 10px;
+    vertical-align:middle;white-space:nowrap;
+  }
+
+  /* ── sticky control bar ── */
+  .bar{
+    position:sticky;top:0;z-index:20;
+    margin:22px -20px 0;padding:12px 20px 14px;
+    background:color-mix(in srgb, var(--bg) 86%, transparent);
+    backdrop-filter:saturate(160%) blur(14px);
+    -webkit-backdrop-filter:saturate(160%) blur(14px);
+    border-bottom:1px solid transparent;
+    transition:border-color .2s ease, box-shadow .2s ease;
+  }
+  .bar.stuck{border-bottom-color:var(--card-line);box-shadow:0 8px 20px -18px rgba(60,40,25,.6)}
+  .search{position:relative}
+  .search svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);opacity:.45}
+  #q{
+    width:100%;appearance:none;
+    font:inherit;font-size:15px;color:var(--ink);
+    background:var(--card);border:1px solid var(--card-line);
+    border-radius:16px;padding:14px 16px 14px 46px;
+    box-shadow:var(--shadow);
+    transition:border-color .18s ease, box-shadow .18s ease;
+  }
+  #q::placeholder{color:var(--ink-faint)}
+  #q:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{
+    flex:0 0 auto;appearance:none;cursor:pointer;
+    font:inherit;font-size:13.5px;font-weight:700;color:var(--ink-soft);
+    background:var(--chip);border:1px solid var(--chip-line);
+    border-radius:999px;padding:9px 15px;white-space:nowrap;
+    transition:all .16s ease;
+  }
+  .chip:hover{color:var(--ink);border-color:var(--accent);transform:translateY(-1px)}
+  .chip .n{font-weight:600;color:var(--ink-faint);margin-left:5px;font-size:12.5px}
+  .chip[aria-pressed="true"]{
+    background:var(--ink);border-color:var(--ink);color:var(--bg);
+  }
+  @media (prefers-color-scheme: dark){
+    .chip[aria-pressed="true"]{background:#f3ece2;border-color:#f3ece2;color:#16130f}
+  }
+  .chip[aria-pressed="true"] .n{color:inherit;opacity:.6}
+
+  /* ── grid ── */
+  .grid{
+    display:grid;gap:18px;
+    grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+    padding-top:22px;
+  }
+  .card{
+    display:flex;flex-direction:column;
+    background:var(--card);
+    border:1px solid var(--card-line);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    overflow:hidden;
+    transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+  }
+  .card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lift);border-color:color-mix(in srgb,var(--accent) 35%,var(--card-line))}
+  .card:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft),var(--shadow)}
+  .thumb{
+    position:relative;
+    height:104px;display:flex;align-items:center;justify-content:center;
+    font-size:40px;line-height:1;
+    background:linear-gradient(135deg,var(--a),var(--b));
+  }
+  .thumb::after{
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(120px 70px at 78% 18%, rgba(255,255,255,.55), transparent 70%);
+    mix-blend-mode:soft-light;
+  }
+  .thumb span{position:relative;z-index:1;filter:drop-shadow(0 4px 8px rgba(80,50,25,.28))}
+  .body{flex:1;padding:16px 18px 6px;display:flex;flex-direction:column;gap:8px}
+  .card h2{
+    margin:0;font-size:17.5px;font-weight:800;letter-spacing:-.015em;line-height:1.35;
+  }
+  .card p{margin:0;font-size:13.8px;color:var(--ink-soft);line-height:1.55}
+  .tags{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 0;padding:0}
+  .tags li{
+    font-size:11.5px;font-weight:700;color:var(--ink-soft);
+    background:var(--bg-soft);border-radius:8px;padding:4px 8px;white-space:nowrap;
+  }
+  .foot{
+    display:flex;align-items:center;gap:8px;
+    padding:14px 18px 16px;margin-top:auto;
+  }
+  .open{
+    flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    text-decoration:none;font-size:14px;font-weight:800;color:#fff;
+    background:var(--accent);
+    border-radius:13px;padding:11px 14px;
+    transition:filter .16s ease, gap .16s ease;
+  }
+  .open:hover{filter:brightness(1.07);gap:11px}
+  .open .arw{transition:transform .16s ease}
+  .repo{
+    flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+    width:42px;height:42px;border-radius:13px;
+    color:var(--ink-soft);background:var(--bg-soft);
+    text-decoration:none;transition:color .16s ease, background .16s ease;
+  }
+  .repo:hover{color:var(--ink);background:var(--accent-soft)}
+
+  .empty{
+    display:none;text-align:center;color:var(--ink-faint);
+    padding:64px 16px;font-size:14.5px;
+  }
+  .empty.on{display:block}
+
+  footer{margin-top:44px;text-align:center;color:var(--ink-faint);font-size:12.5px;line-height:1.9}
+  footer a{color:var(--ink-soft);text-decoration:none;font-weight:700;border-bottom:1px solid var(--chip-line)}
+  footer a:hover{color:var(--accent);border-color:var(--accent)}
+
+  @media (max-width:560px){
+    .wrap{padding:0 16px 56px}
+    header.top{padding:32px 0 14px}
+    .bar{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
+    .grid{grid-template-columns:1fr;gap:14px;padding-top:18px}
+    .thumb{height:92px;font-size:36px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important}
+    .card:hover{transform:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <span class="eyebrow">🔗 활동 모음</span>
+    <h1><span class="handle">@iamakmi</span> 활동 모음<span class="count" id="total">16개 활동</span></h1>
+    <p class="sub">직접 만든 체험형 웹앱이에요. 카드를 누르면 바로 열려요 — 카메라·모션, 그리기·프로젝션, 게임, 사진·도구까지.</p>
+  </header>
+
+  <div class="bar" id="bar">
+    <div class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path>
+      </svg>
+      <input id="q" type="search" placeholder="활동 이름이나 기능으로 찾기 (예: 나비, 게임, 카메라)" autocomplete="off" aria-label="활동 검색">
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="카테고리 필터"></div>
+  </div>
+
+  <main class="grid" id="grid"></main>
+  <p class="empty" id="empty">찾는 활동이 없어요. 다른 말로 검색해 보세요.</p>
+
+  <footer>
+    <div>총 <span id="total2">16</span>개 활동 · 모두 <a href="https://github.com/iamakmi" target="_blank" rel="noopener">GitHub @iamakmi</a>에서 만든 웹앱</div>
+    <div>카메라를 쓰는 활동은 권한을 허용해야 움직임이 따라와요.</div>
+  </footer>
+</div>
+
+<script>
+const CATS = [
+  { id: 'all',       label: '전체' },
+  { id: 'camera',    label: '📷 카메라·모션' },
+  { id: 'draw',      label: '🎨 그리기·프로젝션' },
+  { id: 'game',      label: '🎮 게임' },
+  { id: 'photo',     label: '📸 사진·도구' },
+  { id: 'new',       label: '✨ 새 활동' }
+];
+
+const ACTIVITIES = [
+  {
+    repo: 'butterfly-wall', emoji: '🦋', cat: 'camera',
+    title: '나비의 벽',
+    desc: '손끝을 따라 42마리 나비가 모여들어 벽면을 날아다녀요.',
+    tags: ['📷 손 추적', '🖥️ 프로젝션', '🦋 42마리'],
+    c: ['#dcecf7', '#c3dced']
+  },
+  {
+    repo: 'x-ray-skeleton', emoji: '🦴', cat: 'camera',
+    title: 'X-ray 해골 체험',
+    desc: '카메라 앞에 서면 파란 X-ray 해골이 내 움직임을 그대로 따라 해요.',
+    tags: ['📷 카메라', '🪞 거울 모드', '📸 사진 저장'],
+    c: ['#dfe9f6', '#b9d2ee']
+  },
+  {
+    repo: 'tokball', emoji: '🏀', cat: 'camera',
+    title: '똑공 · tokball',
+    desc: "손글씨 '똑' 공을 톡 치면 통통 튀고, 오므려 잡고 펴서 던질 수 있어요.",
+    tags: ['✋ 손 추적', '⚡ 잡기·던지기', '🖥️ 프로젝션'],
+    c: ['#fde6c8', '#f8cf9d']
+  },
+  {
+    repo: 'cloud-drawing-app', emoji: '☁️', cat: 'camera',
+    title: '구름 그리기',
+    desc: '손가락으로 그린 모양이 그대로 몽실한 구름이 되어 하늘에 떠다녀요.',
+    tags: ['✋ 손 추적', '🎨 그리기', '🖥️ 프로젝터 모드'],
+    c: ['#dcecfb', '#c6e0fa']
+  },
+  {
+    repo: 'draw-it-wall', emoji: '🎄', cat: 'draw',
+    title: 'Draw it! 크리스마스 미디어월',
+    desc: 'QR로 폰에서 그린 그림이 프로젝터 벽면에 실시간으로 반짝여요.',
+    tags: ['📱 폰 연동', '🖥️ 프로젝터', '✏️ 실시간'],
+    c: ['#e3f4e3', '#c6e8c8']
+  },
+  {
+    repo: 'projection-mapping-app', emoji: '🎁', cat: 'draw',
+    title: '크리스마스 프로젝션 매핑',
+    desc: '흰 상자나 벽 모서리를 드래그로 맞추면 포장지 무늬가 딱 맞게 비춰져요.',
+    tags: ['📽️ 프로젝터', '📐 모서리 맞춤', '🎄 크리스마스'],
+    c: ['#fbe0e0', '#f4c9c4']
+  },
+  {
+    repo: '3d-projection-mapping', emoji: '🧊', cat: 'draw',
+    title: '3D 프로젝션 맵핑 뷰어',
+    desc: '영상 파일이나 링크를 3D 공간에 올려놓고 돌려 보는 프로젝션 매핑 뷰어.',
+    tags: ['🖥️ 프로젝터', '🎬 영상 링크', '🧊 3D 회전'],
+    c: ['#e5e2f6', '#cfc9ee']
+  },
+  {
+    repo: 'Draw-it', emoji: '💬', cat: 'draw',
+    title: '똑똑똑미술학원 방명록',
+    desc: '폰으로 QR을 찍어 한마디 남기면 벽면에 말풍선으로 떠오르는 방명록.',
+    tags: ['📱 폰 연동', '💬 말풍선', '🎨 테마 바꾸기'],
+    c: ['#f3e7f8', '#e2cfee']
+  },
+  {
+    repo: 'neon-tap-run', emoji: '⚡', cat: 'game',
+    title: '100m 네온 연타 달리기',
+    desc: '화면을 연타해 100m를 내달리는 네온 레이스. AI 대결에 2인 모드도 있어요.',
+    tags: ['👆 연타', '🏁 2인 대결', '⌨️ 스페이스바'],
+    c: ['#e0e3f7', '#c4c8f0']
+  },
+  {
+    repo: 'motion-saber', emoji: '⚔️', cat: 'game',
+    title: '모션 세이버',
+    desc: '폰을 휘두르면 TV 속 광선검이 함께 움직이는 60초 장애물 베기 게임.',
+    tags: ['📱 폰 연동', '📺 TV 화면', '🎮 60초'],
+    c: ['#dfe8f8', '#bcd0f0']
+  },
+  {
+    repo: 'bubble-wall-game', emoji: '🫧', cat: 'game',
+    title: '버블 월 게임',
+    desc: '초록 벽을 타고 내려오는 거품을 터뜨려 점수를 모아요. 60초·목숨 3개.',
+    tags: ['👆 터치', '🫧 거품 터뜨리기', '⏱️ 60초'],
+    c: ['#def2e6', '#bfe6d1']
+  },
+  {
+    repo: 'lucky-grab', emoji: '🎰', cat: 'game',
+    title: '똑똑똑 럭키 그랩',
+    desc: 'QR을 찍은 폰이나 태블릿 터치 패드로 구슬을 뽑는 럭키드로우.',
+    tags: ['📱 폰 연동', '🎁 경품 뽑기', '👆 터치'],
+    c: ['#fdeacb', '#f7d49b']
+  },
+  {
+    repo: '4photos', emoji: '📸', cat: 'photo',
+    title: '인생 4컷',
+    desc: '카메라로 네 컷을 찍어 템플릿에 담고 인쇄·저장하는 네컷사진 앱.',
+    tags: ['📷 카메라', '🎨 템플릿', '🖨️ 인쇄·저장'],
+    c: ['#fbe3ea', '#f5c6d5']
+  },
+  {
+    repo: 'vintage-photobooth', emoji: '🎞️', cat: 'photo',
+    title: '빈티지 포토부스',
+    desc: '사진 한 장과 짧은 편지를 담으면 빈티지 포토카드가 완성돼요.',
+    tags: ['📷 카메라', '✍️ 연말 편지', '🖼️ 카드 저장'],
+    c: ['#f6e5d3', '#e8cbaa']
+  },
+  {
+    repo: 'jeondu-corp-note', emoji: '🧠', cat: 'photo',
+    title: '전두 업무노트',
+    desc: '뇌 캐릭터 7남매와 함께 쓰는 할 일·달력·메모 노트.',
+    tags: ['✅ 할 일', '📅 달력', '📝 메모'],
+    c: ['#e6eef6', '#cfe0ef']
+  },
+  {
+    repo: 'kiosk', emoji: '🏫', cat: 'photo',
+    title: '출석 키오스크',
+    desc: '태블릿으로 QR 카드를 찍어 등원 출석을 체크하는 학원 키오스크.',
+    tags: ['📷 QR 카드', '👆 태블릿', '🎨 화면 꾸미기'],
+    c: ['#e3f0ea', '#c6e2d4']
+  }
+];
+
+/* ── render ── */
+const grid = document.getElementById('grid');
+const chipsEl = document.getElementById('chips');
+const qEl = document.getElementById('q');
+const emptyEl = document.getElementById('empty');
+const totalEl = document.getElementById('total');
+const total2El = document.getElementById('total2');
+
+let state = { cat: 'all', q: '' };
+const seen = new Set(ACTIVITIES.map(a => a.repo));
+let items = ACTIVITIES.map(a => ({ ...a, extra: false }));
+
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function searchBlob(a){
+  return [a.title, a.desc, a.repo, (a.tags || []).join(' '), (CATS.find(c => c.id === a.cat) || {}).label || '']
+    .join(' ').toLowerCase();
+}
+
+function cardHTML(a){
+  const url = 'https://iamakmi.github.io/' + a.repo + '/';
+  const gh = 'https://github.com/iamakmi/' + a.repo;
+  const [c1, c2] = a.c || ['#efe6da', '#e2d3c1'];
+  return `<article class="card" data-cat="${esc(a.cat)}" data-id="${esc(a.repo)}">
+    <div class="thumb" style="--a:${esc(c1)};--b:${esc(c2)}"><span aria-hidden="true">${esc(a.emoji)}</span></div>
+    <div class="body">
+      <h2>${esc(a.title)}</h2>
+      <p>${esc(a.desc)}</p>
+      <ul class="tags">${(a.tags || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+    </div>
+    <div class="foot">
+      <a class="open" href="${esc(url)}" target="_blank" rel="noopener">바로 열기 <span class="arw" aria-hidden="true">→</span></a>
+      <a class="repo" href="${esc(gh)}" target="_blank" rel="noopener" title="GitHub 저장소" aria-label="${esc(a.title)} GitHub 저장소">
+        <svg width="19" height="19" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A7.995 7.995 0 0 0 16 8c0-4.42-3.58-8-8-8z"></path></svg>
+      </a>
+    </div>
+  </article>`;
+}
+
+function renderChips(){
+  const counts = {};
+  items.forEach(a => { counts[a.cat] = (counts[a.cat] || 0) + 1; });
+  const hasNew = items.some(a => a.cat === 'new');
+  const visible = CATS.filter(c => c.id !== 'new' || hasNew);
+  chipsEl.innerHTML = visible.map(c => {
+    const n = c.id === 'all' ? items.length : (counts[c.id] || 0);
+    if (c.id !== 'all' && n === 0) return '';
+    return `<button class="chip" data-cat="${c.id}" aria-pressed="${state.cat === c.id}">${esc(c.label)}<span class="n">${n}</span></button>`;
+  }).join('');
+}
+
+function apply(){
+  const q = state.q.trim().toLowerCase();
+  let shown = 0;
+  grid.querySelectorAll('.card').forEach(el => {
+    const a = items.find(x => x.repo === el.dataset.id);
+    const okCat = state.cat === 'all' || a.cat === state.cat;
+    const okQ = !q || searchBlob(a).includes(q);
+    const ok = okCat && okQ;
+    el.style.display = ok ? '' : 'none';
+    if (ok) shown++;
+  });
+  emptyEl.classList.toggle('on', shown === 0);
+  chipsEl.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cat === state.cat)));
+}
+
+function renderAll(){
+  grid.innerHTML = items.map(cardHTML).join('');
+  totalEl.textContent = items.length + '개 활동';
+  total2El.textContent = items.length;
+  renderChips();
+  apply();
+}
+
+chipsEl.addEventListener('click', e => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  state.cat = b.dataset.cat;
+  apply();
+});
+
+qEl.addEventListener('input', () => { state.q = qEl.value; apply(); });
+qEl.addEventListener('keydown', e => {
+  if (e.key === 'Escape'){ qEl.value = ''; state.q = ''; apply(); qEl.blur(); }
+});
+
+/* sticky bar shadow */
+const bar = document.getElementById('bar');
+const sentinel = document.createElement('div');
+document.querySelector('header.top').after(sentinel);
+if ('IntersectionObserver' in window){
+  new IntersectionObserver(([en]) => bar.classList.toggle('stuck', !en.isIntersecting)).observe(sentinel);
+}
+
+/* ── 새 저장소 자동 추가 ── */
+function prettify(name){
+  return name.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+function guessCat(text){
+  const t = text.toLowerCase();
+  if (/game|gameplay|놀이|게임|race|saber|shoot/.test(t)) return 'game';
+  if (/projection|draw|art|wall|media|mapping|그리|벽|그림/.test(t)) return 'draw';
+  if (/camera|hand|xray|x-ray|skeleton|pose|motion|track|나비|손|해골|자세/.test(t)) return 'camera';
+  return 'new';
+}
+async function discover(){
+  try {
+    const res = await fetch('https://api.github.com/users/iamakmi/repos?per_page=100&sort=updated', { headers: { 'Accept': 'application/vnd.github+json' } });
+    if (!res.ok) return;
+    const repos = await res.json();
+    if (!Array.isArray(repos)) return;
+    const fresh = [];
+    repos.forEach(r => {
+      if (!r || !r.has_pages || r.archived) return;
+      const name = r.name;
+      if (name === 'iamakmi.github.io' || seen.has(name)) return;
+      const desc = (r.description || '').trim();
+      const cat = desc ? guessCat(name + ' ' + desc) : guessCat(name);
+      seen.add(name);
+      fresh.push({
+        repo: name,
+        emoji: '✨',
+        cat: cat,
+        title: prettify(name),
+        desc: desc || '새로 올라온 활동이에요. 눌러서 열어 보세요.',
+        tags: ['🆕 새 활동', '📄 GitHub Pages'],
+        c: ['#f2ead9', '#e6d8bd'],
+        extra: true
+      });
+    });
+    if (fresh.length){
+      items = items.concat(fresh);
+      renderAll();
+    }
+  } catch (_) { /* 조용히 무시 */ }
+}
+
+renderAll();
+discover();
+</script>
+</body>
+</html>
