@@ -369,7 +369,9 @@ const totalEl = document.getElementById('total');
 const total2El = document.getElementById('total2');
 
 let state = { cat: 'all', q: '' };
-const seen = new Set(ACTIVITIES.map(a => a.repo));
+/* 활동이 아닌 저장소: 예전 연습용 페이지(WEB1)는 목록에서 제외 */
+const EXCLUDE = ['WEB1'];
+const seen = new Set([...ACTIVITIES.map(a => a.repo), ...EXCLUDE]);
 let items = ACTIVITIES.map(a => ({ ...a, extra: false }));
 
 function esc(s){
