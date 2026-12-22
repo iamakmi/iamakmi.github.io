@@ -1065,6 +1065,47 @@ h1 {
   white-space: nowrap;
 }
 
+.wonsaem-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  object-fit: cover;
+  object-position: top center;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.welcome-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.welcome-wonsaem {
+  width: 82px;
+  height: 82px;
+  border-radius: 20px;
+  border: 2.5px solid var(--line);
+  box-shadow: 0 4px 0 var(--shadow);
+  object-fit: cover;
+  object-position: top center;
+  background: #ffffff;
+}
+
+.welcome-logo-mark {
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: #ffffff;
+  padding: 4px;
+  display: block;
+  margin: 2px auto 0;
+}
+
 .welcome-brand {
   display: flex;
   align-items: center;
@@ -1123,7 +1164,7 @@ h1 {
     </div>
     <div class="title-text">
       <h1>윷놀이</h1>
-      <span class="mode-badge" id="modeBadge">똑순이와 한 판</span>
+      <span class="mode-badge" id="modeBadge">원쌤과 한 판</span>
     </div>
   </div>
   <div class="top-actions">
@@ -1193,16 +1234,19 @@ h1 {
 <!-- New Game / Name Entry Modal -->
 <div class="modal-backdrop" id="setupModal">
   <div class="modal-card">
-    <div class="welcome-brand" aria-hidden="true">
-      <img src="ddok-pink.jpg" alt="">
-      <img src="ddok-blue.jpg" alt="">
-      <img src="ddok-yellow.jpg" alt="">
+    <div class="welcome-hero">
+      <div class="welcome-brand" aria-hidden="true">
+        <img src="ddok-pink.jpg" alt="">
+        <img src="ddok-blue.jpg" alt="">
+        <img src="ddok-yellow.jpg" alt="">
+      </div>
+      <img class="welcome-wonsaem" src="wonsaem.jpg" alt="원쌤 캐릭터">
     </div>
     <h2 id="setupTitle" style="text-align:center;">똑똑똑 윷놀이</h2>
     <div class="option-group">
       <div class="option-label">대전 방식</div>
       <div class="seg-row" style="grid-template-columns: repeat(2, 1fr);">
-        <button class="seg-btn active" data-setup="ai" type="button">똑순이와 한 판</button>
+        <button class="seg-btn active" data-setup="ai" type="button">원쌤과 한 판</button>
         <button class="seg-btn" data-setup="pvp-2" type="button">2팀 번갈아</button>
         <button class="seg-btn" data-setup="pvp-3" type="button">3팀 번갈아</button>
         <button class="seg-btn" data-setup="pvp-4" type="button">4팀 번갈아</button>
@@ -1242,6 +1286,7 @@ h1 {
     </div>
     <button class="primary-btn" id="startGameBtn" type="button">들어가기</button>
     <button class="icon-btn" id="closeSetupBtn" type="button">닫기</button>
+    <img class="welcome-logo-mark" src="ddok-logo.jpg" alt="똑똑똑 미술학원">
   </div>
 </div>
 
@@ -1594,7 +1639,7 @@ h1 {
   const winBanner = document.getElementById('winBanner');
 
   function teamLabel(t) {
-    if (mode === 'ai') return t === 0 ? (customNames[0] || '플레이어') : '똑순이';
+    if (mode === 'ai') return t === 0 ? (customNames[0] || '플레이어') : '원쌤';
     return customNames[t] || DEFAULT_TEAM_NAMES[t];
   }
 
@@ -1616,7 +1661,7 @@ h1 {
 
   function render() {
     const nTeams = activeTeamCount();
-    modeBadge.textContent = mode === 'ai' ? '똑순이와 한 판' : `${nTeams}팀 대전`;
+    modeBadge.textContent = mode === 'ai' ? '원쌤과 한 판' : `${nTeams}팀 대전`;
 
     if (winner !== null) {
       winBanner.innerHTML = '';
@@ -1696,9 +1741,16 @@ h1 {
       nameWrap.className = 'player-name';
       const dot = document.createElement('span');
       dot.className = `dot p${t}`;
+      nameWrap.appendChild(dot);
+      if (mode === 'ai' && t === 1) {
+        const av = document.createElement('img');
+        av.className = 'wonsaem-avatar';
+        av.src = 'wonsaem.jpg';
+        av.alt = '원쌤';
+        nameWrap.appendChild(av);
+      }
       const nameTxt = document.createElement('span');
       nameTxt.textContent = teamLabel(t);
-      nameWrap.appendChild(dot);
       nameWrap.appendChild(nameTxt);
 
       const doneCount = pieces.filter(p => p.team === t && p.pos === 99).length;
@@ -1783,7 +1835,7 @@ h1 {
     if (winner !== null) {
       statusMsg.textContent = `${teamLabel(winner)}이(가) 먼저 모든 말을 완주시켰어요!`;
     } else if (mode === 'ai' && turn === 1) {
-      statusMsg.textContent = '똑순이가 생각 중이에요...';
+      statusMsg.textContent = '원쌤이 생각 중이에요...';
     } else if (canThrowNow()) {
       statusMsg.textContent = `${teamLabel(turn)} 차례! 윷을 던져 주세요.`;
     } else if (rolls.length > 0 && allMovableAreBench) {
