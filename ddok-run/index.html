@@ -326,8 +326,8 @@ button, input {
   top: 50%;
   transform: translate(0, -50%);
   width: 44px;
-  height: 44px;
-  border-radius: 999px;
+  height: 58px;
+  border-radius: 12px;
   border: 2.5px solid var(--line);
   box-shadow: 0 3px 0 var(--shadow);
   display: flex;
@@ -336,6 +336,15 @@ button, input {
   font-size: 22px;
   transition: left 0.12s ease-out;
   background: #ffffff;
+  overflow: hidden;
+  padding: 2px;
+}
+
+.runner img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .runner.bob {
@@ -535,25 +544,53 @@ button, input {
 }
 
 .emoji-row {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  width: 100%;
+  max-height: 232px;
+  overflow-y: auto;
+  padding: 6px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: #fffdf8;
 }
 
 .emoji-pick {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  border: 2px solid var(--line);
-  background: #f6f2fb;
-  font-size: 22px;
+  aspect-ratio: 3 / 4;
+  border-radius: 11px;
+  border: 2.5px solid #dfd3e6;
+  background: #ffffff;
+  padding: 3px;
   cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.emoji-pick img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .emoji-pick.active {
+  border-color: var(--pink);
   background: var(--yellow);
-  box-shadow: inset 0 0 0 2px var(--pink);
+  box-shadow: 0 0 0 2px var(--line);
+}
+
+.podium-avatar {
+  width: 22px;
+  height: 28px;
+  object-fit: contain;
+  vertical-align: middle;
+  border-radius: 4px;
+  background: #fff;
+  padding: 1px;
+  margin-right: 4px;
 }
 
 .guest-tap-btn {
@@ -698,7 +735,9 @@ button, input {
   const RELAY_BASE = (/(^|\.)xn--b71baa\.com$/.test(location.hostname) ? location.origin : 'https://www.xn--b71baa.com') + '/g/relay/relay.php';
   const relayUrl = (topic) => `${RELAY_BASE}?t=${encodeURIComponent(topic)}`;
   const COLORS = ['#f70099', '#01abcc', '#e5b800', '#7b4dff', '#ff7a00', '#00b86b', '#ff477e', '#3a86ff'];
-  const EMOJIS = ['🐰', '🐻', '🦊', '🐯', '🐸', '🐧', '🦄', '🐱'];
+  const CHARS = Array.from({ length: 25 }, (_, i) => `char-${String(i + 1).padStart(2, '0')}.jpg`);
+  const EMOJIS = CHARS;
+  function isCharImg(v) { return typeof v === 'string' && /^char-\d{2}\.jpg$/.test(v); }
 
   function sendRelay(topic, payload) {
     return fetch(relayUrl(topic), {
@@ -808,14 +847,21 @@ button, input {
     guestRoomBadge.textContent = `방 번호: ${room}`;
     guestNameInput.value = localStorage.getItem('run_guest_name') || '';
 
-    let pickedEmoji = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
-    EMOJIS.forEach(em => {
+    let pickedEmoji = localStorage.getItem('ddok_run_char');
+    if (!CHARS.includes(pickedEmoji)) pickedEmoji = CHARS[Math.floor(Math.random() * CHARS.length)];
+    CHARS.forEach((src, i) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = `emoji-pick${em === pickedEmoji ? ' active' : ''}`;
-      b.textContent = em;
+      b.className = `emoji-pick${src === pickedEmoji ? ' active' : ''}`;
+      b.title = `캐릭터 ${i + 1}`;
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = `호두까기 캐릭터 ${i + 1}`;
+      img.loading = 'lazy';
+      b.appendChild(img);
       b.onclick = () => {
-        pickedEmoji = em;
+        pickedEmoji = src;
+        localStorage.setItem('ddok_run_char', src);
         emojiRow.querySelectorAll('.emoji-pick').forEach(x => x.classList.toggle('active', x === b));
       };
       emojiRow.appendChild(b);
@@ -1002,7 +1048,14 @@ button, input {
       runner.className = `runner${bobId === p.id ? ' bob' : ''}`;
       runner.style.borderColor = p.color;
       runner.style.left = `${12 + Math.round(pct * trackWidth)}px`;
-      runner.textContent = p.emoji;
+      if (isCharImg(p.emoji)) {
+        const img = document.createElement('img');
+        img.src = p.emoji;
+        img.alt = p.name;
+        runner.appendChild(img);
+      } else {
+        runner.textContent = p.emoji;
+      }
 
       const score = document.createElement('div');
       score.className = 'lane-score';
@@ -1054,7 +1107,22 @@ button, input {
   }
 
   function showPodium(winner) {
-    podiumTitle.textContent = `🏆 ${winner.emoji} ${winner.name} 1등! 팡파레!`;
+    podiumTitle.innerHTML = '';
+    const trophy = document.createElement('span');
+    trophy.textContent = '🏆 ';
+    podiumTitle.appendChild(trophy);
+    if (isCharImg(winner.emoji)) {
+      const wImg = document.createElement('img');
+      wImg.src = winner.emoji;
+      wImg.alt = winner.name;
+      wImg.className = 'podium-avatar';
+      wImg.style.width = '30px';
+      wImg.style.height = '40px';
+      podiumTitle.appendChild(wImg);
+    }
+    const txt = document.createElement('span');
+    txt.textContent = ` ${winner.name} 1등! 팡파레!`;
+    podiumTitle.appendChild(txt);
     podiumList.innerHTML = '';
     const sorted = [...players].sort((a, b) => {
       if (a.finishOrder && b.finishOrder) return a.finishOrder - b.finishOrder;
@@ -1066,7 +1134,17 @@ button, input {
     sorted.forEach((p, i) => {
       const item = document.createElement('span');
       item.className = 'podium-item';
-      item.textContent = `${medals[i]} ${p.name} (${p.taps})`;
+      if (isCharImg(p.emoji)) {
+        const av = document.createElement('img');
+        av.src = p.emoji;
+        av.alt = p.name;
+        av.className = 'podium-avatar';
+        item.appendChild(document.createTextNode(medals[i] + ' '));
+        item.appendChild(av);
+        item.appendChild(document.createTextNode(`${p.name} (${p.taps})`));
+      } else {
+        item.textContent = `${medals[i]} ${p.name} (${p.taps})`;
+      }
       podiumList.appendChild(item);
     });
     podiumBanner.classList.add('show');
