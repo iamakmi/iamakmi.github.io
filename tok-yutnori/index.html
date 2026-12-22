@@ -1356,6 +1356,55 @@ h1 {
   color: #0b5d22;
 }
 
+.remote-moves-box {
+  width: 100%;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.remote-moves-box.show {
+  display: flex;
+}
+
+.remote-moves-title {
+  font-family: 'Jua', sans-serif;
+  font-size: 16px;
+  color: #1A1A22;
+}
+
+.remote-move-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 2.5px solid var(--line);
+  background: #ffffff;
+  color: #1A1A22;
+  font-family: 'Jua', sans-serif;
+  font-size: 15px;
+  box-shadow: 0 3px 0 var(--shadow);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+}
+
+.remote-move-btn.finish {
+  background: #ffe902;
+}
+
+.remote-move-btn.capture {
+  background: #ffe0f2;
+}
+
+.remote-move-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--shadow);
+}
+
 /* Floating bottom-right QR toggle card */
 .qr-dock {
   position: fixed;
@@ -1608,6 +1657,10 @@ h1 {
       <div class="remote-team-badge" id="remoteMyTeamBadge">하늘 팀</div>
       <div class="remote-turn-banner" id="remoteTurnBanner">보드 차례를 확인하는 중...</div>
       <button class="remote-throw-btn" id="remoteThrowBtn" type="button">🎲 윷 던지기!</button>
+      <div class="remote-moves-box" id="remoteMovesBox">
+        <div class="remote-moves-title" id="remoteMovesTitle">움직일 말을 눌러 주세요!</div>
+        <div id="remoteMovesList" style="display:flex;flex-direction:column;gap:7px;width:100%;"></div>
+      </div>
       <div class="remote-result-pill" id="remoteResultPill">준비 완료!</div>
       <div class="qr-status" id="remoteStatus">화면과 실시간으로 연결돼 있어요</div>
       <button class="icon-btn" id="remoteSwitchTeamBtn" type="button">편 바꾸기</button>
@@ -2528,6 +2581,9 @@ h1 {
     const remoteResultPill = document.getElementById('remoteResultPill');
     const remoteStatus = document.getElementById('remoteStatus');
     const remoteSwitchTeamBtn = document.getElementById('remoteSwitchTeamBtn');
+    const remoteMovesBox = document.getElementById('remoteMovesBox');
+    const remoteMovesTitle = document.getElementById('remoteMovesTitle');
+    const remoteMovesList = document.getElementById('remoteMovesList');
 
     remoteScreen.classList.add('open');
     remoteRoomBadge.textContent = `방 번호: ${room.toUpperCase()}`;
@@ -2544,6 +2600,8 @@ h1 {
     let currentTurn = 0;
     let canThrow = true;
     let winnerName = '';
+    let remoteMoves = [];
+    let activeRollLabel = '';
 
     function getTeamName(idx) {
       const t = teams.find(x => x.idx === idx);
@@ -2583,23 +2641,73 @@ h1 {
         remoteTurnBanner.classList.remove('my-turn');
         remoteTurnBanner.textContent = `🏆 ${winnerName} 승리! 새 게임을 기다려요`;
         remoteThrowBtn.disabled = true;
+        remoteMovesBox.classList.remove('show');
         return;
       }
 
       if (currentTurn === selectedTeam) {
-        if (canThrow) {
+        if (remoteMoves.length > 0 && !canThrow) {
+          remoteTurnBanner.classList.add('my-turn');
+          remoteTurnBanner.textContent = `👆 ${activeRollLabel || '말 이동'} · 움직일 말을 눌러 주세요!`;
+          remoteThrowBtn.disabled = true;
+        } else if (remoteMoves.length > 0 && canThrow) {
+          remoteTurnBanner.classList.add('my-turn');
+          remoteTurnBanner.textContent = '🟢 한 번 더 던지거나 아래 말을 움직이세요!';
+          remoteThrowBtn.disabled = false;
+        } else if (canThrow) {
           remoteTurnBanner.classList.add('my-turn');
           remoteTurnBanner.textContent = '🟢 우리 편 차례! 지금 던지세요!';
           remoteThrowBtn.disabled = false;
         } else {
           remoteTurnBanner.classList.remove('my-turn');
-          remoteTurnBanner.textContent = '보드에서 말을 움직이는 중이에요...';
+          remoteTurnBanner.textContent = '보드 상태를 확인하는 중...';
           remoteThrowBtn.disabled = true;
+        }
+
+        // Render clickable move buttons right on the phone!
+        remoteMovesList.innerHTML = '';
+        if (remoteMoves.length > 0) {
+          remoteMovesTitle.textContent = activeRollLabel
+            ? `${activeRollLabel} — 움직일 말 선택:`
+            : '움직일 말 선택:';
+          remoteMoves.forEach(m => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `remote-move-btn${m.isFinish ? ' finish' : (m.isCapture ? ' capture' : '')}`;
+            const left = document.createElement('span');
+            left.textContent = m.label;
+            const right = document.createElement('span');
+            right.style.fontSize = '12.5px';
+            right.style.opacity = '0.85';
+            right.textContent = m.sub || '이동';
+            btn.appendChild(left);
+            btn.appendChild(right);
+            btn.onclick = () => {
+              const name = remoteNameInput.value.trim() || '손님';
+              btn.disabled = true;
+              remoteResultPill.textContent = `➡️ ${m.label} 이동!`;
+              playClack(320, 0.06);
+              sendRelay(topic, {
+                type: 'move',
+                id: clientId,
+                name,
+                team: selectedTeam,
+                pieceId: m.pieceId,
+                rollIdx: m.rollIdx,
+                ts: Date.now()
+              });
+            };
+            remoteMovesList.appendChild(btn);
+          });
+          remoteMovesBox.classList.add('show');
+        } else {
+          remoteMovesBox.classList.remove('show');
         }
       } else {
         remoteTurnBanner.classList.remove('my-turn');
         remoteTurnBanner.textContent = `⏳ 지금은 ${getTeamName(currentTurn)} 차례예요`;
         remoteThrowBtn.disabled = true;
+        remoteMovesBox.classList.remove('show');
       }
     }
 
@@ -2634,6 +2742,8 @@ h1 {
         if (typeof msg.turn === 'number') currentTurn = msg.turn;
         canThrow = !!msg.canThrow;
         winnerName = msg.winnerName || '';
+        remoteMoves = Array.isArray(msg.moves) ? msg.moves : [];
+        activeRollLabel = msg.activeRollLabel || '';
         if (joined) renderTurnUI();
       } else if (msg.type === 'result') {
         const who = msg.by ? `${msg.by}님 ` : '';
@@ -2690,12 +2800,41 @@ h1 {
       if (mode === 'ai' && i === 1) continue;
       teams.push({ idx: i, name: teamLabel(i) });
     }
+    const rIdx = (selectedRollIdx >= 0 && selectedRollIdx < rolls.length) ? selectedRollIdx : 0;
+    const activeRoll = rolls[rIdx];
+    const moves = [];
+    let activeRollLabel = '';
+    if (winner === null && !(mode === 'ai' && turn === 1) && activeRoll !== undefined) {
+      activeRollLabel = `${ROLL_NAMES[activeRoll]} (${activeRoll > 0 ? '+' + activeRoll : activeRoll})`;
+      const movs = getMovablePieces(turn, activeRoll);
+      const seenPos = new Set();
+      let benchAdded = false;
+      movs.forEach(p => {
+        if (p.pos === -1) {
+          if (benchAdded) return;
+          benchAdded = true;
+        } else {
+          if (seenPos.has(p.pos)) return;
+          seenPos.add(p.pos);
+        }
+        const dest = computeDestination(p.pos, p.prev, activeRoll);
+        if (!dest) return;
+        const isFinish = dest.pos === 99;
+        const isCapture = !isFinish && pieces.some(o => o.team !== turn && o.pos === dest.pos);
+        const stacked = p.pos >= 0 ? pieces.filter(o => o.team === turn && o.pos === p.pos).length : 1;
+        let label = p.pos === -1 ? '✨ 새 말 출발' : (stacked > 1 ? `🔥 업힌 말(${stacked}) 이동` : `🏃 ${p.pos}번 칸 말 이동`);
+        let sub = isFinish ? '🎉 완주!' : (isCapture ? '💥 잡기!' : `→ ${dest.pos}번 칸`);
+        moves.push({ pieceId: p.id, rollIdx: rIdx, label, sub, isFinish, isCapture });
+      });
+    }
     const payload = {
       type: 'sync',
       teams,
       turn,
       canThrow: winner === null && !(mode === 'ai' && turn === 1) && canThrowNow(),
-      winnerName: winner !== null ? teamLabel(winner) : ''
+      winnerName: winner !== null ? teamLabel(winner) : '',
+      activeRollLabel,
+      moves
     };
     const key = JSON.stringify(payload);
     if (!force && key === lastSyncKey) return;
@@ -2777,6 +2916,25 @@ h1 {
           sendRelay(hostTopic, { type: 'result', by, label, note: `${teamLabel(guestTeam)} 차례에 반영됐어요!` });
           broadcastSync(true);
         }
+      } else if (msg.type === 'move') {
+        const guestTeam = typeof msg.team === 'number' ? msg.team : 0;
+        const by = (msg.name || '손님').slice(0, 12);
+        if (winner !== null) return;
+        if (mode === 'ai' && turn === 1) return;
+        if (guestTeam !== turn) {
+          sendRelay(hostTopic, { type: 'busy', by, note: `지금은 ${teamLabel(turn)} 차례예요!` });
+          return;
+        }
+        const pieceId = msg.pieceId;
+        const rIdx = typeof msg.rollIdx === 'number' ? msg.rollIdx : selectedRollIdx;
+        const target = pieces.find(p => p.id === pieceId && p.team === turn);
+        if (!target || rolls[rIdx] === undefined) {
+          broadcastSync(true);
+          return;
+        }
+        executeMove(pieceId, rIdx);
+        statusMsg.textContent = `📱 [${teamLabel(guestTeam)}] ${by}님이 말을 움직였어요!`;
+        broadcastSync(true);
       }
     });
     // Keep remote phones synced whenever turn/phase changes
