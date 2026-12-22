@@ -1405,6 +1405,38 @@ h1 {
   box-shadow: 0 1px 0 var(--shadow);
 }
 
+.remote-mini-board {
+  width: 100%;
+  max-width: 248px;
+  aspect-ratio: 1 / 1;
+  background: #fffdf8;
+  border: 2.5px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 4px 0 var(--shadow);
+  padding: 6px;
+  display: none;
+}
+
+.remote-mini-board.show {
+  display: block;
+}
+
+.remote-mini-board svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+@keyframes remotePulse {
+  0%, 100% { r: 7.4; opacity: 0.95; }
+  50% { r: 9.2; opacity: 0.45; }
+}
+
+.remote-pulse-ring {
+  animation: remotePulse 0.95s ease-in-out infinite;
+}
+
 /* Floating bottom-right QR toggle card */
 .qr-dock {
   position: fixed;
@@ -1659,6 +1691,7 @@ h1 {
       <button class="remote-throw-btn" id="remoteThrowBtn" type="button">🎲 윷 던지기!</button>
       <div class="remote-moves-box" id="remoteMovesBox">
         <div class="remote-moves-title" id="remoteMovesTitle">움직일 말을 눌러 주세요!</div>
+        <div class="remote-mini-board" id="remoteMiniBoard"></div>
         <div id="remoteMovesList" style="display:flex;flex-direction:column;gap:7px;width:100%;"></div>
       </div>
       <div class="remote-result-pill" id="remoteResultPill">준비 완료!</div>
@@ -2583,6 +2616,7 @@ h1 {
     const remoteSwitchTeamBtn = document.getElementById('remoteSwitchTeamBtn');
     const remoteMovesBox = document.getElementById('remoteMovesBox');
     const remoteMovesTitle = document.getElementById('remoteMovesTitle');
+    const remoteMiniBoard = document.getElementById('remoteMiniBoard');
     const remoteMovesList = document.getElementById('remoteMovesList');
 
     remoteScreen.classList.add('open');
@@ -2602,6 +2636,143 @@ h1 {
     let winnerName = '';
     let remoteMoves = [];
     let activeRollLabel = '';
+    let remoteBoardPieces = [];
+
+    function sendRemoteMove(m) {
+      const name = remoteNameInput.value.trim() || '손님';
+      remoteResultPill.textContent = `➡️ ${m.label} 이동!`;
+      playClack(320, 0.06);
+      sendRelay(topic, {
+        type: 'move',
+        id: clientId,
+        name,
+        team: selectedTeam,
+        pieceId: m.pieceId,
+        rollIdx: m.rollIdx,
+        ts: Date.now()
+      });
+    }
+
+    function renderRemoteMiniBoard() {
+      if (!remoteBoardPieces.length && !remoteMoves.length) {
+        remoteMiniBoard.classList.remove('show');
+        return;
+      }
+      remoteMiniBoard.classList.add('show');
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', '0 0 100 100');
+
+      const addLine = (x1, y1, x2, y2, dash = '', color = '#d6c8dc', sw = 1.6) => {
+        const l = document.createElementNS(ns, 'line');
+        l.setAttribute('x1', x1); l.setAttribute('y1', y1);
+        l.setAttribute('x2', x2); l.setAttribute('y2', y2);
+        l.setAttribute('stroke', color);
+        l.setAttribute('stroke-width', sw);
+        if (dash) l.setAttribute('stroke-dasharray', dash);
+        l.setAttribute('stroke-linecap', 'round');
+        svg.appendChild(l);
+      };
+
+      // Board tracks
+      addLine(10, 10, 90, 10);
+      addLine(90, 10, 90, 90);
+      addLine(90, 90, 10, 90);
+      addLine(10, 90, 10, 10);
+      addLine(10, 10, 90, 90);
+      addLine(90, 10, 10, 90);
+
+      // Nodes
+      Object.entries(NODES).forEach(([k, [x, y]]) => {
+        const id = Number(k);
+        const c = document.createElementNS(ns, 'circle');
+        c.setAttribute('cx', x); c.setAttribute('cy', y);
+        c.setAttribute('r', CORNERS.has(id) ? 4.3 : 2.9);
+        c.setAttribute('fill', id === 0 ? '#ffe902' : '#ffffff');
+        c.setAttribute('stroke', '#1A1A22');
+        c.setAttribute('stroke-width', CORNERS.has(id) ? 1.4 : 1.0);
+        svg.appendChild(c);
+      });
+
+      // Destination preview lines & target markers for movable pieces
+      const moveByPos = new Map();
+      remoteMoves.forEach(m => {
+        if (typeof m.fromPos === 'number' && m.fromPos >= 0 && NODES[m.fromPos]) {
+          moveByPos.set(m.fromPos, m);
+        }
+        const toNode = m.isFinish ? NODES[0] : (typeof m.toPos === 'number' ? NODES[m.toPos] : null);
+        const fromNode = (typeof m.fromPos === 'number' && m.fromPos >= 0) ? NODES[m.fromPos] : NODES[0];
+        if (fromNode && toNode && m.fromPos >= 0) {
+          addLine(fromNode[0], fromNode[1], toNode[0], toNode[1], '3,2', '#f70099', 1.8);
+        }
+        if (toNode) {
+          const tgt = document.createElementNS(ns, 'circle');
+          tgt.setAttribute('cx', toNode[0]); tgt.setAttribute('cy', toNode[1]);
+          tgt.setAttribute('r', m.isFinish ? 6.5 : 5.4);
+          tgt.setAttribute('fill', m.isFinish ? 'rgba(255,233,2,0.55)' : (m.isCapture ? 'rgba(247,0,153,0.35)' : 'rgba(1,171,204,0.28)'));
+          tgt.setAttribute('stroke', m.isCapture ? '#f70099' : '#01abcc');
+          tgt.setAttribute('stroke-width', 1.6);
+          tgt.style.cursor = 'pointer';
+          tgt.onclick = () => sendRemoteMove(m);
+          svg.appendChild(tgt);
+        }
+      });
+
+      // Group pieces by position
+      const grouped = new Map();
+      remoteBoardPieces.forEach(p => {
+        if (p.pos < 0 || p.pos > 28) return;
+        const key = `${p.team}_${p.pos}`;
+        if (!grouped.has(key)) grouped.set(key, []);
+        grouped.get(key).push(p);
+      });
+
+      grouped.forEach(grp => {
+        const rep = grp[0];
+        const coord = NODES[rep.pos];
+        if (!coord) return;
+        const [x, y] = coord;
+        const moveObj = rep.team === selectedTeam ? moveByPos.get(rep.pos) : null;
+        const color = TEAM_COLORS_CSS[rep.team % TEAM_COLORS_CSS.length];
+
+        if (moveObj) {
+          const ring = document.createElementNS(ns, 'circle');
+          ring.setAttribute('cx', x); ring.setAttribute('cy', y);
+          ring.setAttribute('r', 7.8);
+          ring.setAttribute('fill', 'none');
+          ring.setAttribute('stroke', '#ff7a00');
+          ring.setAttribute('stroke-width', 2.0);
+          ring.setAttribute('class', 'remote-pulse-ring');
+          svg.appendChild(ring);
+        }
+
+        const c = document.createElementNS(ns, 'circle');
+        c.setAttribute('cx', x); c.setAttribute('cy', y);
+        c.setAttribute('r', 5.2);
+        c.setAttribute('fill', color);
+        c.setAttribute('stroke', '#1A1A22');
+        c.setAttribute('stroke-width', 1.5);
+        if (moveObj) {
+          c.style.cursor = 'pointer';
+          c.onclick = () => sendRemoteMove(moveObj);
+        }
+        svg.appendChild(c);
+
+        if (grp.length > 1) {
+          const t = document.createElementNS(ns, 'text');
+          t.setAttribute('x', x); t.setAttribute('y', y + 1.8);
+          t.setAttribute('text-anchor', 'middle');
+          t.setAttribute('font-size', '5.5');
+          t.setAttribute('font-weight', '900');
+          t.setAttribute('fill', '#ffffff');
+          t.textContent = String(grp.length);
+          svg.appendChild(t);
+        }
+      });
+
+      remoteMiniBoard.innerHTML = '';
+      remoteMiniBoard.appendChild(svg);
+    }
 
     function getTeamName(idx) {
       const t = teams.find(x => x.idx === idx);
@@ -2664,12 +2835,13 @@ h1 {
           remoteThrowBtn.disabled = true;
         }
 
-        // Render clickable move buttons right on the phone!
+        // Render live mini-board + clickable move buttons right on the phone!
         remoteMovesList.innerHTML = '';
+        renderRemoteMiniBoard();
         if (remoteMoves.length > 0) {
           remoteMovesTitle.textContent = activeRollLabel
-            ? `${activeRollLabel} — 움직일 말 선택:`
-            : '움직일 말 선택:';
+            ? `${activeRollLabel} — 판이나 버튼으로 말 선택!`
+            : '판이나 버튼으로 말 선택!';
           remoteMoves.forEach(m => {
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -2683,19 +2855,8 @@ h1 {
             btn.appendChild(left);
             btn.appendChild(right);
             btn.onclick = () => {
-              const name = remoteNameInput.value.trim() || '손님';
               btn.disabled = true;
-              remoteResultPill.textContent = `➡️ ${m.label} 이동!`;
-              playClack(320, 0.06);
-              sendRelay(topic, {
-                type: 'move',
-                id: clientId,
-                name,
-                team: selectedTeam,
-                pieceId: m.pieceId,
-                rollIdx: m.rollIdx,
-                ts: Date.now()
-              });
+              sendRemoteMove(m);
             };
             remoteMovesList.appendChild(btn);
           });
@@ -2744,6 +2905,7 @@ h1 {
         winnerName = msg.winnerName || '';
         remoteMoves = Array.isArray(msg.moves) ? msg.moves : [];
         activeRollLabel = msg.activeRollLabel || '';
+        remoteBoardPieces = Array.isArray(msg.board) ? msg.board : [];
         if (joined) renderTurnUI();
       } else if (msg.type === 'result') {
         const who = msg.by ? `${msg.by}님 ` : '';
@@ -2824,9 +2986,12 @@ h1 {
         const stacked = p.pos >= 0 ? pieces.filter(o => o.team === turn && o.pos === p.pos).length : 1;
         let label = p.pos === -1 ? '✨ 새 말 출발' : (stacked > 1 ? `🔥 업힌 말(${stacked}) 이동` : `🏃 ${p.pos}번 칸 말 이동`);
         let sub = isFinish ? '🎉 완주!' : (isCapture ? '💥 잡기!' : `→ ${dest.pos}번 칸`);
-        moves.push({ pieceId: p.id, rollIdx: rIdx, label, sub, isFinish, isCapture });
+        moves.push({ pieceId: p.id, rollIdx: rIdx, fromPos: p.pos, toPos: dest.pos, label, sub, isFinish, isCapture });
       });
     }
+    const board = pieces
+      .filter(p => p.pos >= 0 && p.pos <= 28)
+      .map(p => ({ team: p.team, pos: p.pos }));
     const payload = {
       type: 'sync',
       teams,
@@ -2834,7 +2999,8 @@ h1 {
       canThrow: winner === null && !(mode === 'ai' && turn === 1) && canThrowNow(),
       winnerName: winner !== null ? teamLabel(winner) : '',
       activeRollLabel,
-      moves
+      moves,
+      board
     };
     const key = JSON.stringify(payload);
     if (!force && key === lastSyncKey) return;
