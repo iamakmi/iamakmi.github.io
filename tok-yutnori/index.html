@@ -841,21 +841,113 @@ h1 {
   box-shadow: 0 2px 0 var(--shadow);
 }
 
-/* Win Banner */
+/* Win Banner & Confetti Celebration */
 .win-banner {
-  background: var(--pink-fill);
+  background: linear-gradient(135deg, var(--pink-fill) 0%, #ff3ab0 55%, var(--yellow) 100%);
   color: #FFFFFF;
-  border: 2.5px solid var(--line);
-  box-shadow: 0 4px 0 var(--shadow);
-  border-radius: 16px;
-  padding: 12px 14px;
+  border: 3px solid var(--line);
+  box-shadow: 0 5px 0 var(--shadow);
+  border-radius: 18px;
+  padding: 14px 14px 12px;
   text-align: center;
   font-family: 'Jua', sans-serif;
-  font-size: 20px;
+  font-size: 22px;
   display: none;
+  text-shadow: 0 2px 0 rgba(26, 26, 34, 0.45);
 }
 
-.win-banner.show { display: block; }
+.win-banner.show {
+  display: block;
+  animation: winPop 0.55s cubic-bezier(0.2, 1.35, 0.35, 1) both;
+}
+
+.win-banner-title {
+  line-height: 1.25;
+}
+
+.win-banner-sub {
+  font-family: 'Pretendard', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 4px;
+  text-shadow: none;
+  color: #1A1A22;
+  background: rgba(255, 255, 255, 0.88);
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+}
+
+.win-banner-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.win-action-btn {
+  font-family: 'Jua', sans-serif;
+  font-size: 14px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: #FFFFFF;
+  color: #1A1A22;
+  box-shadow: 0 3px 0 var(--shadow);
+  cursor: pointer;
+  text-shadow: none;
+}
+
+.win-action-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--shadow);
+}
+
+.win-action-btn.primary {
+  background: var(--yellow);
+}
+
+@keyframes winPop {
+  0% { transform: scale(0.75) translateY(10px); opacity: 0; }
+  65% { transform: scale(1.06) translateY(-2px); opacity: 1; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 60;
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -18px;
+  border: 1.5px solid rgba(26, 26, 34, 0.55);
+  border-radius: 3px;
+  opacity: 0;
+  animation: confettiFall var(--dur, 2.8s) cubic-bezier(0.22, 0.61, 0.36, 1) var(--delay, 0s) forwards;
+}
+
+.confetti-piece.round {
+  border-radius: 999px;
+}
+
+@keyframes confettiFall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift, 40px), 108vh, 0) rotate(var(--spin, 720deg)) scale(0.9);
+  }
+}
 
 /* Modals */
 .modal-backdrop {
@@ -1095,6 +1187,9 @@ h1 {
   </div>
 </div>
 
+<!-- Win confetti overlay -->
+<div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+
 <!-- New Game / Name Entry Modal -->
 <div class="modal-backdrop" id="setupModal">
   <div class="modal-card">
@@ -1278,6 +1373,88 @@ h1 {
     } catch (_) {}
   }
 
+  function playFanfare() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      const ctx = new AC();
+      const now = ctx.currentTime + 0.03;
+      const playTone = (freq, start, dur, vol = 0.14, type = 'triangle') => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(vol, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + dur + 0.02);
+      };
+
+      // Cheerful celebratory fanfare: C5 - C5 - G5 - E5 - G5 - C6 chord!
+      playTone(523.25, now + 0.00, 0.14, 0.16, 'sawtooth');
+      playTone(523.25, now + 0.14, 0.14, 0.16, 'sawtooth');
+      playTone(659.25, now + 0.28, 0.16, 0.17, 'sawtooth');
+      playTone(783.99, now + 0.44, 0.22, 0.18, 'sawtooth');
+      playTone(659.25, now + 0.68, 0.16, 0.17, 'triangle');
+      playTone(783.99, now + 0.84, 0.18, 0.18, 'triangle');
+      // Final triumph chord
+      playTone(523.25, now + 1.04, 0.95, 0.11, 'triangle');
+      playTone(659.25, now + 1.04, 0.95, 0.11, 'triangle');
+      playTone(783.99, now + 1.04, 0.95, 0.12, 'triangle');
+      playTone(1046.5, now + 1.04, 1.05, 0.15, 'triangle');
+      // Sparkle chime tail
+      playTone(1318.5, now + 1.24, 0.45, 0.07, 'sine');
+      playTone(1567.98, now + 1.38, 0.55, 0.07, 'sine');
+
+      setTimeout(() => ctx.close(), 2400);
+    } catch (_) {}
+  }
+
+  let confettiTimer = null;
+  function clearConfetti() {
+    const layer = document.getElementById('confettiLayer');
+    if (layer) layer.innerHTML = '';
+    if (confettiTimer) {
+      clearTimeout(confettiTimer);
+      confettiTimer = null;
+    }
+  }
+
+  function launchConfetti() {
+    const layer = document.getElementById('confettiLayer');
+    if (!layer) return;
+    clearConfetti();
+    const colors = ['#f70099', '#01abcc', '#ffe902', '#7b4dff', '#ffffff', '#ff6ec7'];
+    const total = 70;
+    for (let i = 0; i < total; i++) {
+      const el = document.createElement('span');
+      const isRound = i % 4 === 0;
+      el.className = `confetti-piece${isRound ? ' round' : ''}`;
+      const size = isRound ? (7 + Math.random() * 6) : (8 + Math.random() * 8);
+      el.style.width = `${size}px`;
+      el.style.height = isRound ? `${size}px` : `${Math.round(size * 0.55)}px`;
+      el.style.left = `${Math.random() * 100}%`;
+      el.style.background = colors[i % colors.length];
+      el.style.setProperty('--drift', `${(Math.random() - 0.5) * 180}px`);
+      el.style.setProperty('--spin', `${(Math.random() > 0.5 ? 1 : -1) * (420 + Math.random() * 540)}deg`);
+      el.style.setProperty('--dur', `${2.2 + Math.random() * 1.4}s`);
+      el.style.setProperty('--delay', `${Math.random() * 0.55}s`);
+      layer.appendChild(el);
+    }
+    confettiTimer = setTimeout(() => {
+      if (layer) layer.innerHTML = '';
+      confettiTimer = null;
+    }, 4500);
+  }
+
+  function launchCelebration() {
+    playFanfare();
+    launchConfetti();
+  }
+
   // Movement calculation
   function computeDestination(startPos, prevPos, steps) {
     if (startPos === 99) return null;
@@ -1442,7 +1619,30 @@ h1 {
     modeBadge.textContent = mode === 'ai' ? '똑순이와 한 판' : `${nTeams}팀 대전`;
 
     if (winner !== null) {
-      winBanner.textContent = `🎉 ${teamLabel(winner)} 승리! 한 판 더 하시려면 새 게임을 눌러 주세요.`;
+      winBanner.innerHTML = '';
+      const titleEl = document.createElement('div');
+      titleEl.className = 'win-banner-title';
+      titleEl.textContent = `🎉🎺 ${teamLabel(winner)} 승리! 🎺🎉`;
+      const subEl = document.createElement('div');
+      subEl.className = 'win-banner-sub';
+      subEl.textContent = '빵빠레 울려라~ 모든 말 완주 성공!';
+      const actEl = document.createElement('div');
+      actEl.className = 'win-banner-actions';
+      const replayBtn = document.createElement('button');
+      replayBtn.type = 'button';
+      replayBtn.className = 'win-action-btn';
+      replayBtn.textContent = '🎺 팡파레 다시';
+      replayBtn.onclick = () => launchCelebration();
+      const againBtn = document.createElement('button');
+      againBtn.type = 'button';
+      againBtn.className = 'win-action-btn primary';
+      againBtn.textContent = '새 게임';
+      againBtn.onclick = () => openSetupModal(false);
+      actEl.appendChild(replayBtn);
+      actEl.appendChild(againBtn);
+      winBanner.appendChild(titleEl);
+      winBanner.appendChild(subEl);
+      winBanner.appendChild(actEl);
       winBanner.classList.add('show');
     } else {
       winBanner.classList.remove('show');
@@ -1686,6 +1886,7 @@ h1 {
       rolls = [];
       saveState();
       render();
+      launchCelebration();
       return;
     }
 
@@ -1868,6 +2069,7 @@ h1 {
     selectedRollIdx = 0;
     selectedPieceId = null;
     winner = null;
+    clearConfetti();
     aiBusy = false;
     lastSticks = [true, true, true, true];
     pieces = makeInitialPieces(pieceCount, activeTeamCount());
