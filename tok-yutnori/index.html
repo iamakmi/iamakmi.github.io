@@ -37,12 +37,16 @@
   --pink-fill: #D40082;
   --pink-soft: #FFE5F4;
 
-  --cyan: #01ABCC;
-  --cyan-fill: #007D99;
-  --cyan-soft: #DFF7FC;
+    --cyan: #01ABCC;
+    --cyan-fill: #007D99;
+    --cyan-soft: #DFF7FC;
 
-  --yellow: #FFE902;
-  --yellow-soft: #FFF9C2;
+    --yellow: #FFE902;
+    --yellow-soft: #FFF9C2;
+
+    --purple: #7C3AED;
+    --purple-fill: #6D28D9;
+    --purple-soft: #EFE8FF;
 
   --stick-round: #242131;
   --shadow: #1A1A22;
@@ -69,6 +73,10 @@
 
     --yellow: #FFE902;
     --yellow-soft: #3A3410;
+
+    --purple: #9F6BFF;
+    --purple-fill: #6D28D9;
+    --purple-soft: #2A1D42;
 
     --stick-round: #0E0C14;
     --shadow: #09080D;
@@ -426,8 +434,10 @@ h1 {
   z-index: 2;
 }
 
-.token.team-0 { background: var(--cyan-fill); }
-.token.team-1 { background: var(--pink-fill); }
+.token.team-0 { background: var(--cyan-fill); color: #FFF; }
+.token.team-1 { background: var(--pink-fill); color: #FFF; }
+.token.team-2 { background: var(--yellow); color: #1A1A22; }
+.token.team-3 { background: var(--purple-fill); color: #FFF; }
 
 .token::after {
   content: '';
@@ -506,6 +516,18 @@ h1 {
   box-shadow: 0 5px 0 var(--pink-fill);
 }
 
+.player-box.active.p2 {
+  background: var(--yellow-soft);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 #C9A900;
+}
+
+.player-box.active.p3 {
+  background: var(--purple-soft);
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 var(--purple-fill);
+}
+
 .player-head {
   display: flex;
   align-items: center;
@@ -529,6 +551,8 @@ h1 {
 }
 .dot.p0 { background: var(--cyan-fill); }
 .dot.p1 { background: var(--pink-fill); }
+.dot.p2 { background: var(--yellow); }
+.dot.p3 { background: var(--purple-fill); }
 
 .score-text {
   font-size: 12px;
@@ -559,8 +583,10 @@ h1 {
   cursor: default;
   transition: transform 0.12s;
 }
-.bench-token.p0 { background: var(--cyan-fill); }
-.bench-token.p1 { background: var(--pink-fill); }
+.bench-token.p0 { background: var(--cyan-fill); color: #FFF; }
+.bench-token.p1 { background: var(--pink-fill); color: #FFF; }
+.bench-token.p2 { background: var(--yellow); color: #1A1A22; }
+.bench-token.p3 { background: var(--purple-fill); color: #FFF; }
 .bench-token.finished {
   opacity: 0.35;
   border-style: dashed;
@@ -1048,22 +1074,7 @@ h1 {
   <div class="control-col">
     <div class="win-banner" id="winBanner"></div>
 
-    <div class="players-bar">
-      <div class="player-box p0" id="p0Box">
-        <div class="player-head">
-          <span class="player-name"><span class="dot p0"></span><span id="p0Name">하늘 팀</span></span>
-          <span class="score-text" id="p0Score">완주 0/4</span>
-        </div>
-        <div class="bench-row" id="p0Bench"></div>
-      </div>
-      <div class="player-box p1" id="p1Box">
-        <div class="player-head">
-          <span class="player-name"><span class="dot p1"></span><span id="p1Name">똑순이</span></span>
-          <span class="score-text" id="p1Score">완주 0/4</span>
-        </div>
-        <div class="bench-row" id="p1Bench"></div>
-      </div>
-    </div>
+    <div class="players-bar" id="playersBar"></div>
 
     <div class="yut-tray">
       <div class="status-line">
@@ -1095,23 +1106,35 @@ h1 {
     <h2 id="setupTitle" style="text-align:center;">똑똑똑 윷놀이</h2>
     <div class="option-group">
       <div class="option-label">대전 방식</div>
-      <div class="seg-row">
-        <button class="seg-btn active" data-mode="ai" type="button">똑순이와 한 판</button>
-        <button class="seg-btn" data-mode="pvp" type="button">둘이서 번갈아</button>
+      <div class="seg-row" style="grid-template-columns: repeat(2, 1fr);">
+        <button class="seg-btn active" data-setup="ai" type="button">똑순이와 한 판</button>
+        <button class="seg-btn" data-setup="pvp-2" type="button">2팀 번갈아</button>
+        <button class="seg-btn" data-setup="pvp-3" type="button">3팀 번갈아</button>
+        <button class="seg-btn" data-setup="pvp-4" type="button">4팀 번갈아</button>
       </div>
     </div>
     <div class="option-group">
       <div class="option-label">이름 입력</div>
       <div class="name-inputs">
-        <label class="name-field">
+        <label class="name-field" id="p0FieldWrap">
           <span class="dot p0"></span>
           <span class="name-field-label" id="p0InputLabel">내 이름</span>
           <input id="p0NameInput" type="text" maxlength="10" placeholder="이름을 써 주세요" autocomplete="off">
         </label>
         <label class="name-field" id="p1FieldWrap" style="display:none;">
           <span class="dot p1"></span>
-          <span class="name-field-label">상대 이름</span>
-          <input id="p1NameInput" type="text" maxlength="10" placeholder="상대 이름을 써 주세요" autocomplete="off">
+          <span class="name-field-label">핑크 팀</span>
+          <input id="p1NameInput" type="text" maxlength="10" placeholder="팀2 이름을 써 주세요" autocomplete="off">
+        </label>
+        <label class="name-field" id="p2FieldWrap" style="display:none;">
+          <span class="dot p2"></span>
+          <span class="name-field-label">노랑 팀</span>
+          <input id="p2NameInput" type="text" maxlength="10" placeholder="팀3 이름을 써 주세요" autocomplete="off">
+        </label>
+        <label class="name-field" id="p3FieldWrap" style="display:none;">
+          <span class="dot p3"></span>
+          <span class="name-field-label">보라 팀</span>
+          <input id="p3NameInput" type="text" maxlength="10" placeholder="팀4 이름을 써 주세요" autocomplete="off">
         </label>
       </div>
     </div>
@@ -1166,12 +1189,20 @@ h1 {
   const CORNERS = new Set([0, 5, 10, 15, 22]);
   const ROLL_NAMES = { '-1': '뒷도', 1: '도', 2: '개', 3: '걸', 4: '윷', 5: '모' };
 
+  const DEFAULT_TEAM_NAMES = ['하늘 팀', '핑크 팀', '노랑 팀', '보라 팀'];
+
   // State
   let mode = localStorage.getItem('yut_mode') || 'ai'; // 'ai' | 'pvp'
-  let p0CustomName = (localStorage.getItem('yut_p0_name') || '').trim();
-  let p1CustomName = (localStorage.getItem('yut_p1_name') || '').trim();
+  let teamCount = parseInt(localStorage.getItem('yut_team_count') || '2', 10);
+  if (![2, 3, 4].includes(teamCount)) teamCount = 2;
+  let customNames = [
+    (localStorage.getItem('yut_p0_name') || '').trim(),
+    (localStorage.getItem('yut_p1_name') || '').trim(),
+    (localStorage.getItem('yut_p2_name') || '').trim(),
+    (localStorage.getItem('yut_p3_name') || '').trim(),
+  ];
   let pieceCount = parseInt(localStorage.getItem('yut_count') || '4', 10);
-  let turn = parseInt(localStorage.getItem('yut_turn') || '0', 10); // 0 = cyan, 1 = pink
+  let turn = parseInt(localStorage.getItem('yut_turn') || '0', 10);
   let phase = localStorage.getItem('yut_phase') || 'throw'; // 'throw' | 'move' | 'over'
   let canThrowMore = localStorage.getItem('yut_more') === '1';
   let rolls = JSON.parse(localStorage.getItem('yut_rolls') || '[]');
@@ -1184,9 +1215,13 @@ h1 {
 
   let aiBusy = false;
 
-  function makeInitialPieces(count) {
+  function activeTeamCount() {
+    return mode === 'ai' ? 2 : teamCount;
+  }
+
+  function makeInitialPieces(count, nTeams) {
     const arr = [];
-    for (let t = 0; t < 2; t++) {
+    for (let t = 0; t < nTeams; t++) {
       for (let i = 0; i < count; i++) {
         arr.push({
           id: `${t}-${i}`,
@@ -1200,14 +1235,18 @@ h1 {
     return arr;
   }
 
-  if (!pieces || pieces.length !== pieceCount * 2) {
-    pieces = makeInitialPieces(pieceCount);
+  if (turn < 0 || turn >= activeTeamCount()) turn = 0;
+  if (!pieces || pieces.length !== pieceCount * activeTeamCount()) {
+    pieces = makeInitialPieces(pieceCount, activeTeamCount());
   }
 
   function saveState() {
     localStorage.setItem('yut_mode', mode);
-    localStorage.setItem('yut_p0_name', p0CustomName);
-    localStorage.setItem('yut_p1_name', p1CustomName);
+    localStorage.setItem('yut_team_count', String(teamCount));
+    localStorage.setItem('yut_p0_name', customNames[0]);
+    localStorage.setItem('yut_p1_name', customNames[1]);
+    localStorage.setItem('yut_p2_name', customNames[2]);
+    localStorage.setItem('yut_p3_name', customNames[3]);
     localStorage.setItem('yut_count', String(pieceCount));
     localStorage.setItem('yut_turn', String(turn));
     localStorage.setItem('yut_phase', phase);
@@ -1368,14 +1407,7 @@ h1 {
 
   // UI refs
   const modeBadge = document.getElementById('modeBadge');
-  const p0Box = document.getElementById('p0Box');
-  const p1Box = document.getElementById('p1Box');
-  const p0Name = document.getElementById('p0Name');
-  const p1Name = document.getElementById('p1Name');
-  const p0Score = document.getElementById('p0Score');
-  const p1Score = document.getElementById('p1Score');
-  const p0Bench = document.getElementById('p0Bench');
-  const p1Bench = document.getElementById('p1Bench');
+  const playersBar = document.getElementById('playersBar');
   const statusMsg = document.getElementById('statusMsg');
   const sticksRow = document.getElementById('sticksRow');
   const rollsQueue = document.getElementById('rollsQueue');
@@ -1385,8 +1417,8 @@ h1 {
   const winBanner = document.getElementById('winBanner');
 
   function teamLabel(t) {
-    if (mode === 'ai') return t === 0 ? (p0CustomName || '플레이어') : '똑순이';
-    return t === 0 ? (p0CustomName || '하늘 팀') : (p1CustomName || '핑크 팀');
+    if (mode === 'ai') return t === 0 ? (customNames[0] || '플레이어') : '똑순이';
+    return customNames[t] || DEFAULT_TEAM_NAMES[t];
   }
 
   function renderSticks(animate = false) {
@@ -1406,17 +1438,8 @@ h1 {
   }
 
   function render() {
-    modeBadge.textContent = mode === 'ai' ? '똑순이와 한 판' : '둘이서 번갈아';
-    p0Name.textContent = teamLabel(0);
-    p1Name.textContent = teamLabel(1);
-
-    p0Box.classList.toggle('active', turn === 0 && winner === null);
-    p1Box.classList.toggle('active', turn === 1 && winner === null);
-
-    const p0Done = pieces.filter(p => p.team === 0 && p.pos === 99).length;
-    const p1Done = pieces.filter(p => p.team === 1 && p.pos === 99).length;
-    p0Score.textContent = `완주 ${p0Done}/${pieceCount}`;
-    p1Score.textContent = `완주 ${p1Done}/${pieceCount}`;
+    const nTeams = activeTeamCount();
+    modeBadge.textContent = mode === 'ai' ? '똑순이와 한 판' : `${nTeams}팀 대전`;
 
     if (winner !== null) {
       winBanner.textContent = `🎉 ${teamLabel(winner)} 승리! 한 판 더 하시려면 새 게임을 눌러 주세요.`;
@@ -1460,9 +1483,34 @@ h1 {
     const movableSet = new Set(movableList.map(p => p.id));
     const allMovableAreBench = movableList.length > 0 && movableList.every(p => p.pos === -1);
 
-    // Render benches
-    [p0Bench, p1Bench].forEach((benchEl, t) => {
-      benchEl.innerHTML = '';
+    // Render player boxes dynamically for 2..4 teams
+    playersBar.innerHTML = '';
+    for (let t = 0; t < nTeams; t++) {
+      const box = document.createElement('div');
+      box.className = `player-box p${t}${turn === t && winner === null ? ' active' : ''}`;
+
+      const head = document.createElement('div');
+      head.className = 'player-head';
+
+      const nameWrap = document.createElement('span');
+      nameWrap.className = 'player-name';
+      const dot = document.createElement('span');
+      dot.className = `dot p${t}`;
+      const nameTxt = document.createElement('span');
+      nameTxt.textContent = teamLabel(t);
+      nameWrap.appendChild(dot);
+      nameWrap.appendChild(nameTxt);
+
+      const doneCount = pieces.filter(p => p.team === t && p.pos === 99).length;
+      const score = document.createElement('span');
+      score.className = 'score-text';
+      score.textContent = `완주 ${doneCount}/${pieceCount}`;
+
+      head.appendChild(nameWrap);
+      head.appendChild(score);
+
+      const bench = document.createElement('div');
+      bench.className = 'bench-row';
       pieces.filter(p => p.team === t && (p.pos === -1 || p.pos === 99)).forEach(p => {
         const b = document.createElement('div');
         const isSel = movableSet.has(p.id) && p.pos === -1;
@@ -1471,9 +1519,13 @@ h1 {
         if (isSel) {
           b.onclick = () => handlePieceSelect(p.id);
         }
-        benchEl.appendChild(b);
+        bench.appendChild(b);
       });
-    });
+
+      box.appendChild(head);
+      box.appendChild(bench);
+      playersBar.appendChild(box);
+    }
 
     // Render board tokens (grouped by pos & team)
     tokenLayer.innerHTML = '';
@@ -1658,7 +1710,7 @@ h1 {
   }
 
   function nextTurn() {
-    turn = turn === 0 ? 1 : 0;
+    turn = (turn + 1) % activeTeamCount();
     phase = 'throw';
     canThrowMore = false;
     rolls = [];
@@ -1741,31 +1793,44 @@ h1 {
   const setupTitle = document.getElementById('setupTitle');
   const closeSetupBtn = document.getElementById('closeSetupBtn');
   const startGameBtn = document.getElementById('startGameBtn');
-  const p0NameInput = document.getElementById('p0NameInput');
-  const p1NameInput = document.getElementById('p1NameInput');
+  const nameInputs = [
+    document.getElementById('p0NameInput'),
+    document.getElementById('p1NameInput'),
+    document.getElementById('p2NameInput'),
+    document.getElementById('p3NameInput'),
+  ];
+  const fieldWraps = [
+    document.getElementById('p0FieldWrap'),
+    document.getElementById('p1FieldWrap'),
+    document.getElementById('p2FieldWrap'),
+    document.getElementById('p3FieldWrap'),
+  ];
   const p0InputLabel = document.getElementById('p0InputLabel');
-  const p1FieldWrap = document.getElementById('p1FieldWrap');
   const rulesModal = document.getElementById('rulesModal');
-  let draftMode = mode;
+  let draftSetup = mode === 'ai' ? 'ai' : `pvp-${teamCount}`;
   let draftCount = pieceCount;
 
   function syncSetupBtns() {
-    document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === draftMode));
+    document.querySelectorAll('[data-setup]').forEach(b => b.classList.toggle('active', b.dataset.setup === draftSetup));
     document.querySelectorAll('[data-count]').forEach(b => b.classList.toggle('active', Number(b.dataset.count) === draftCount));
-    if (draftMode === 'pvp') {
-      p0InputLabel.textContent = '하늘 팀';
-      p1FieldWrap.style.display = 'flex';
-    } else {
+    if (draftSetup === 'ai') {
       p0InputLabel.textContent = '내 이름';
-      p1FieldWrap.style.display = 'none';
+      fieldWraps[1].style.display = 'none';
+      fieldWraps[2].style.display = 'none';
+      fieldWraps[3].style.display = 'none';
+    } else {
+      const n = Number(draftSetup.split('-')[1]);
+      p0InputLabel.textContent = '하늘 팀';
+      fieldWraps[1].style.display = n >= 2 ? 'flex' : 'none';
+      fieldWraps[2].style.display = n >= 3 ? 'flex' : 'none';
+      fieldWraps[3].style.display = n >= 4 ? 'flex' : 'none';
     }
   }
 
   function openSetupModal(isEntry = false) {
-    draftMode = mode;
+    draftSetup = mode === 'ai' ? 'ai' : `pvp-${teamCount}`;
     draftCount = pieceCount;
-    p0NameInput.value = p0CustomName;
-    p1NameInput.value = p1CustomName;
+    for (let i = 0; i < 4; i++) nameInputs[i].value = customNames[i];
     setupTitle.textContent = isEntry ? '이름 쓰고 들어가기' : '새 윷놀이 판';
     startGameBtn.textContent = isEntry ? '들어가기' : '이대로 시작하기';
     closeSetupBtn.style.display = isEntry ? 'none' : 'inline-flex';
@@ -1779,18 +1844,23 @@ h1 {
   document.getElementById('rulesBtn').onclick = () => rulesModal.classList.add('open');
   document.getElementById('closeRulesBtn').onclick = () => rulesModal.classList.remove('open');
 
-  document.querySelectorAll('[data-mode]').forEach(b => {
-    b.onclick = () => { draftMode = b.dataset.mode; syncSetupBtns(); };
+  document.querySelectorAll('[data-setup]').forEach(b => {
+    b.onclick = () => { draftSetup = b.dataset.setup; syncSetupBtns(); };
   });
   document.querySelectorAll('[data-count]').forEach(b => {
     b.onclick = () => { draftCount = Number(b.dataset.count); syncSetupBtns(); };
   });
 
   startGameBtn.onclick = () => {
-    mode = draftMode;
+    if (draftSetup === 'ai') {
+      mode = 'ai';
+      teamCount = 2;
+    } else {
+      mode = 'pvp';
+      teamCount = Number(draftSetup.split('-')[1]);
+    }
     pieceCount = draftCount;
-    p0CustomName = p0NameInput.value.trim();
-    p1CustomName = p1NameInput.value.trim();
+    for (let i = 0; i < 4; i++) customNames[i] = nameInputs[i].value.trim();
     turn = 0;
     phase = 'throw';
     canThrowMore = false;
@@ -1800,7 +1870,7 @@ h1 {
     winner = null;
     aiBusy = false;
     lastSticks = [true, true, true, true];
-    pieces = makeInitialPieces(pieceCount);
+    pieces = makeInitialPieces(pieceCount, activeTeamCount());
     saveState();
     renderSticks(false);
     render();
@@ -1808,7 +1878,7 @@ h1 {
   };
 
   // Allow Enter key in name inputs to submit
-  [p0NameInput, p1NameInput].forEach(inp => {
+  nameInputs.forEach(inp => {
     inp.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') startGameBtn.click();
     });
@@ -1817,7 +1887,7 @@ h1 {
   // Initial render
   renderSticks(false);
   render();
-  if (!p0CustomName) {
+  if (!customNames[0]) {
     openSetupModal(true);
   } else if (mode === 'ai' && turn === 1 && winner === null) {
     runAiTurn();
