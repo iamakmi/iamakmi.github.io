@@ -1355,6 +1355,77 @@ h1 {
   background: #d8ffdf;
   color: #0b5d22;
 }
+
+/* Floating bottom-right QR toggle card */
+.qr-dock {
+  position: fixed;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.qr-dock-card {
+  background: #ffffff;
+  border: 2.5px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 5px 0 var(--shadow);
+  padding: 8px;
+  width: 126px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.qr-dock-card.hidden {
+  display: none;
+}
+
+.qr-dock-code {
+  width: 104px;
+  height: 104px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-dock-code svg, .qr-dock-code img {
+  width: 104px !important;
+  height: 104px !important;
+  display: block;
+}
+
+.qr-dock-meta {
+  font-family: 'Jua', sans-serif;
+  font-size: 11.5px;
+  color: #1A1A22;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.qr-dock-toggle {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 2.5px solid var(--line);
+  background: var(--yellow);
+  color: #1A1A22;
+  font-family: 'Jua', sans-serif;
+  font-size: 13px;
+  box-shadow: 0 3px 0 var(--shadow);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.qr-dock-toggle:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--shadow);
+}
 </style>
 </head>
 <body>
@@ -1493,6 +1564,15 @@ h1 {
     <button class="icon-btn" id="closeSetupBtn" type="button">닫기</button>
     <img class="welcome-logo-mark" src="ddok-logo.jpg" alt="똑똑똑 미술학원">
   </div>
+</div>
+
+<!-- Floating Bottom-Right QR Dock -->
+<div class="qr-dock" id="qrDock">
+  <div class="qr-dock-card" id="qrDockCard">
+    <div class="qr-dock-code" id="qrDockCode" title="누르면 크게 보기"></div>
+    <div class="qr-dock-meta" id="qrDockMeta">방 ---- · QR 찍기</div>
+  </div>
+  <button type="button" class="qr-dock-toggle" id="qrDockToggle">QR 숨기기</button>
 </div>
 
 <!-- Rules Modal -->
@@ -2718,6 +2798,45 @@ h1 {
   };
 
   closeQrBtn.onclick = () => qrModal.classList.remove('open');
+
+  // Floating bottom-right QR dock (show/hide)
+  const qrDockCard = document.getElementById('qrDockCard');
+  const qrDockCode = document.getElementById('qrDockCode');
+  const qrDockMeta = document.getElementById('qrDockMeta');
+  const qrDockToggle = document.getElementById('qrDockToggle');
+  let qrDockOpen = localStorage.getItem('yut_qr_dock_open') !== '0';
+
+  function renderDockQr() {
+    const url = buildRemoteUrl();
+    qrDockMeta.textContent = `방 ${hostRoom} · ${connectedGuests.size > 0 ? connectedGuests.size + '명 연결' : 'QR 찍기'}`;
+    if (typeof window.qrcode === 'function') {
+      try {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(url);
+        qr.make();
+        qrDockCode.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 1, scalable: true });
+      } catch (_) {}
+    }
+  }
+
+  function applyDockState() {
+    qrDockCard.classList.toggle('hidden', !qrDockOpen);
+    qrDockToggle.textContent = qrDockOpen ? 'QR 숨기기' : 'QR 보이기';
+    if (qrDockOpen) {
+      renderDockQr();
+      ensureHostPolling();
+    }
+  }
+
+  qrDockToggle.onclick = () => {
+    qrDockOpen = !qrDockOpen;
+    localStorage.setItem('yut_qr_dock_open', qrDockOpen ? '1' : '0');
+    applyDockState();
+  };
+
+  qrDockCode.onclick = () => qrBtn.click();
+
+  applyDockState();
 
   if (!customNames[0]) {
     openSetupModal(true);
