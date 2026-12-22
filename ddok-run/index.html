@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>똑똑똑 QR 달리기</title>
+<script src="qrcode.js"></script>
+<style>
+:root {
+  --pink: #f70099;
+  --blue: #01abcc;
+  --yellow: #ffe902;
+  --purple: #7b4dff;
+  --orange: #ff7a00;
+  --green: #00b86b;
+  --line: #1A1A22;
+  --shadow: #1A1A22;
+  --surface: #ffffff;
+  --bg: #fff5fb;
+  --ink: #1A1A22;
+  --ink-soft: #595264;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--ink);
+  background: linear-gradient(135deg, #ffe7f4 0%, #e4f8fc 55%, #fff9d2 100%);
+}
+
+body {
+  padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
+}
+
+button, input {
+  font-family: inherit;
+  color: inherit;
+}
+
+.wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 3px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 5px 0 var(--shadow);
+  padding: 10px 14px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  border: 2.5px solid var(--line);
+  object-fit: cover;
+  object-position: center 12%;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.brand h1 {
+  margin: 0;
+  font-family: 'Jua', sans-serif;
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+.brand-sub {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.pill-btn {
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 13px;
+  border: 2.5px solid var(--line);
+  background: var(--surface);
+  font-family: 'Jua', sans-serif;
+  font-size: 15px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--shadow);
+  white-space: nowrap;
+}
+
+.pill-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--shadow);
+}
+
+.pill-btn.pink { background: var(--pink); color: #ffffff; }
+.pill-btn.yellow { background: var(--yellow); color: var(--ink); }
+.pill-btn.blue { background: var(--blue); color: #ffffff; }
+
+/* Main grid */
+.host-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+@media (min-width: 840px) {
+  .host-grid {
+    grid-template-columns: 270px minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 3px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 6px 0 var(--shadow);
+  padding: 14px;
+}
+
+/* QR Sidebar */
+.qr-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.qr-title {
+  font-family: 'Jua', sans-serif;
+  font-size: 19px;
+}
+
+.qr-canvas {
+  width: 196px;
+  height: 196px;
+  background: #ffffff;
+  border: 2.5px solid var(--line);
+  border-radius: 16px;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-canvas svg, .qr-canvas img {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.room-badge {
+  font-family: 'Jua', sans-serif;
+  font-size: 16px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: var(--yellow);
+}
+
+.qr-link-box {
+  width: 100%;
+  font-size: 11px;
+  color: var(--ink-soft);
+  word-break: break-all;
+  background: #f8f5fb;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 8px;
+  user-select: text;
+}
+
+.logo-mini {
+  width: 100%;
+  max-width: 210px;
+  height: auto;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  padding: 3px;
+  background: #ffffff;
+}
+
+/* Goal Chips */
+.goal-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.goal-chip {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: #f5f2f8;
+  font-family: 'Jua', sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.goal-chip.active {
+  background: var(--yellow);
+}
+
+/* Track area */
+.track-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.track-status {
+  font-family: 'Jua', sans-serif;
+  font-size: 20px;
+}
+
+.lanes {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.lane {
+  position: relative;
+  height: 58px;
+  border-radius: 16px;
+  border: 2.5px solid var(--line);
+  background: #fff9f2;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.lane:nth-child(even) {
+  background: #f4fbff;
+}
+
+.lane-finish {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 12px;
+  width: 12px;
+  background-image: linear-gradient(45deg, #1A1A22 25%, transparent 25%),
+                    linear-gradient(-45deg, #1A1A22 25%, transparent 25%),
+                    linear-gradient(45deg, transparent 75%, #1A1A22 75%),
+                    linear-gradient(-45deg, transparent 75%, #1A1A22 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+  opacity: 0.7;
+}
+
+.lane-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0%;
+  opacity: 0.2;
+  transition: width 0.12s linear;
+}
+
+.lane-label {
+  position: relative;
+  z-index: 2;
+  padding-left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Jua', sans-serif;
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.lane-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: #ffffff;
+  font-size: 12px;
+}
+
+.runner {
+  position: absolute;
+  z-index: 3;
+  left: 12px;
+  top: 50%;
+  transform: translate(0, -50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 2.5px solid var(--line);
+  box-shadow: 0 3px 0 var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  transition: left 0.12s ease-out;
+  background: #ffffff;
+}
+
+.runner.bob {
+  animation: runBob 0.18s ease-in-out;
+}
+
+@keyframes runBob {
+  0% { transform: translate(0, -50%) scale(1); }
+  50% { transform: translate(0, -64%) scale(1.12); }
+  100% { transform: translate(0, -50%) scale(1); }
+}
+
+.lane-score {
+  position: absolute;
+  right: 32px;
+  z-index: 2;
+  font-family: 'Jua', sans-serif;
+  font-size: 14px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.local-tap-bar {
+  margin-top: 12px;
+  display: flex;
+  gap: 8px;
+}
+
+.local-tap-btn {
+  flex: 1;
+  min-height: 62px;
+  border-radius: 18px;
+  border: 3px solid var(--line);
+  background: linear-gradient(135deg, var(--pink) 0%, #ff45b5 60%, var(--yellow) 100%);
+  color: #ffffff;
+  font-family: 'Jua', sans-serif;
+  font-size: 23px;
+  box-shadow: 0 5px 0 var(--shadow);
+  cursor: pointer;
+  touch-action: manipulation;
+  text-shadow: 0 2px 0 rgba(26, 26, 34, 0.45);
+}
+
+.local-tap-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--shadow);
+}
+
+.local-tap-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.empty-track {
+  text-align: center;
+  padding: 36px 16px;
+  border: 2.5px dashed var(--line);
+  border-radius: 18px;
+  background: #fff9fc;
+  color: var(--ink-soft);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+/* Countdown overlay */
+.countdown-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(26, 26, 34, 0.45);
+  z-index: 90;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.countdown-overlay.show { display: flex; }
+
+.countdown-num {
+  font-family: 'Jua', sans-serif;
+  font-size: min(32vw, 180px);
+  color: var(--yellow);
+  -webkit-text-stroke: 6px var(--line);
+  text-shadow: 0 10px 0 var(--line);
+  animation: countPop 0.6s cubic-bezier(0.2, 1.4, 0.3, 1);
+}
+
+@keyframes countPop {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Podium banner */
+.podium-banner {
+  display: none;
+  margin-bottom: 12px;
+  background: linear-gradient(135deg, var(--pink) 0%, #ff45b5 55%, var(--yellow) 100%);
+  color: #ffffff;
+  border: 3px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 5px 0 var(--shadow);
+  padding: 14px;
+  text-align: center;
+  text-shadow: 0 2px 0 rgba(26, 26, 34, 0.45);
+}
+
+.podium-banner.show { display: block; }
+
+.podium-title {
+  font-family: 'Jua', sans-serif;
+  font-size: 24px;
+}
+
+.podium-list {
+  margin-top: 8px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.podium-item {
+  background: #ffffff;
+  color: var(--ink);
+  text-shadow: none;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-family: 'Jua', sans-serif;
+  font-size: 15px;
+}
+
+/* Confetti */
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 95;
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -18px;
+  border: 1.5px solid rgba(26, 26, 34, 0.5);
+  border-radius: 3px;
+  animation: confettiFall var(--dur, 2.8s) cubic-bezier(0.22, 0.61, 0.36, 1) var(--delay, 0s) forwards;
+}
+
+@keyframes confettiFall {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+  100% { opacity: 0; transform: translate3d(var(--drift, 60px), 108vh, 0) rotate(var(--spin, 720deg)); }
+}
+
+/* Guest Phone Controller */
+.guest-screen {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(180deg, #ffe7f4 0%, #e4f8fc 55%, #fff9d2 100%);
+  z-index: 120;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
+}
+
+.guest-screen.open { display: flex; }
+
+.guest-card {
+  width: 100%;
+  max-width: 390px;
+  background: #ffffff;
+  border: 3px solid var(--line);
+  border-radius: 26px;
+  box-shadow: 0 8px 0 var(--shadow);
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.guest-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  border: 2.5px solid var(--line);
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.emoji-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.emoji-pick {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: #f6f2fb;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.emoji-pick.active {
+  background: var(--yellow);
+  box-shadow: inset 0 0 0 2px var(--pink);
+}
+
+.guest-tap-btn {
+  width: 100%;
+  min-height: 158px;
+  border-radius: 28px;
+  border: 3.5px solid var(--line);
+  background: linear-gradient(135deg, var(--pink) 0%, #ff33ad 55%, var(--yellow) 100%);
+  color: #ffffff;
+  font-family: 'Jua', sans-serif;
+  font-size: 38px;
+  box-shadow: 0 9px 0 var(--shadow);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  text-shadow: 0 3px 0 rgba(26, 26, 34, 0.45);
+}
+
+.guest-tap-btn:active {
+  transform: translateY(6px);
+  box-shadow: 0 3px 0 var(--shadow);
+}
+
+.guest-tap-btn:disabled {
+  opacity: 0.6;
+}
+
+.guest-progress {
+  width: 100%;
+  height: 16px;
+  border-radius: 999px;
+  border: 2.5px solid var(--line);
+  background: #f5effa;
+  overflow: hidden;
+}
+
+.guest-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--blue), var(--pink));
+  transition: width 0.1s linear;
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-avatar" src="wonsaem-face.jpg" alt="원샘">
+      <div>
+        <h1>똑똑똑 QR 달리기</h1>
+        <div class="brand-sub">QR 찍고 핸드폰으로 막 눌러서 1등 하기!</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="pill-btn yellow" id="addLocalBtn">+ 나도 참가</button>
+      <button type="button" class="pill-btn pink" id="startRaceBtn">🏁 출발!</button>
+      <button type="button" class="pill-btn" id="resetRaceBtn">초기화</button>
+    </div>
+  </header>
+
+  <main class="host-grid">
+    <!-- Left QR panel -->
+    <aside class="card qr-panel">
+      <div class="qr-title">📱 QR 찍고 참가!</div>
+      <div class="qr-canvas" id="qrCanvas"></div>
+      <div class="room-badge" id="roomBadge">방 번호: ----</div>
+      <div style="font-size:12.5px;font-weight:700;color:var(--ink-soft);">
+        친구들이 카메라로 QR을 찍으면<br>바로 달리기 트랙에 올라가요! (최대 8명)
+      </div>
+      <div class="goal-row" style="justify-content:center;">
+        <button type="button" class="goal-chip" data-goal="30">30탭</button>
+        <button type="button" class="goal-chip active" data-goal="50">50탭</button>
+        <button type="button" class="goal-chip" data-goal="100">100탭</button>
+      </div>
+      <div class="qr-link-box" id="qrLinkBox"></div>
+      <img class="logo-mini" src="ddok-logo.jpg" alt="똑똑똑 미술학원">
+    </aside>
+
+    <!-- Right Track -->
+    <section class="card">
+      <div class="podium-banner" id="podiumBanner">
+        <div class="podium-title" id="podiumTitle">🏆 1등 탄생!</div>
+        <div class="podium-list" id="podiumList"></div>
+      </div>
+
+      <div class="track-header">
+        <div class="track-status" id="trackStatus">참가자 대기 중 · 목표 50탭</div>
+        <span class="room-badge" id="playerCountBadge">0명 참가</span>
+      </div>
+
+      <div class="lanes" id="lanes">
+        <div class="empty-track">
+          왼쪽 QR 코드를 스마트폰으로 찍거나<br>
+          위쪽 <b>+ 나도 참가</b> 버튼을 눌러 바로 시작해 보세요!
+        </div>
+      </div>
+
+      <div class="local-tap-bar" id="localTapBar" style="display:none;">
+        <button type="button" class="local-tap-btn" id="localTapBtn">🔥 달려! 연타!</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Countdown Overlay -->
+<div class="countdown-overlay" id="countdownOverlay">
+  <div class="countdown-num" id="countdownNum">3</div>
+</div>
+
+<!-- Confetti Layer -->
+<div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+
+<!-- Guest Phone Controller Screen -->
+<div class="guest-screen" id="guestScreen">
+  <div class="guest-card">
+    <img class="brand-avatar" src="wonsaem-face.jpg" alt="원샘" style="width:74px;height:74px;border-radius:20px;">
+    <div style="font-family:'Jua',sans-serif;font-size:26px;">똑똑똑 달리기!</div>
+    <div class="room-badge" id="guestRoomBadge">방 번호: ----</div>
+
+    <div id="guestJoinBox" style="width:100%;display:flex;flex-direction:column;gap:10px;">
+      <input class="guest-input" id="guestNameInput" type="text" maxlength="10" placeholder="내 이름 (예: 민지)">
+      <div class="emoji-row" id="emojiRow"></div>
+      <button type="button" class="pill-btn pink" id="guestJoinBtn" style="width:100%;min-height:52px;font-size:19px;">참가하기!</button>
+    </div>
+
+    <div id="guestPlayBox" style="width:100%;display:none;flex-direction:column;gap:12px;align-items:center;">
+      <div style="font-family:'Jua',sans-serif;font-size:19px;" id="guestPlayerLabel">민지</div>
+      <div class="guest-progress"><div class="guest-progress-fill" id="guestProgressFill"></div></div>
+      <div style="font-family:'Jua',sans-serif;font-size:18px;" id="guestStateText">출발 신호를 기다리는 중...</div>
+      <button type="button" class="guest-tap-btn" id="guestTapBtn" disabled>🔥 달려!<br>탭! 탭!</button>
+      <div style="font-size:13px;font-weight:700;color:var(--ink-soft);" id="guestTapCount">0 / 50 탭</div>
+    </div>
+
+    <img class="logo-mini" src="ddok-logo.jpg" alt="똑똑똑 미술학원" style="max-width:170px;">
+  </div>
+</div>
+
+<script>
+(() => {
+  const RELAY_BASE = (/(^|\.)xn--b71baa\.com$/.test(location.hostname) ? location.origin : 'https://www.xn--b71baa.com') + '/g/relay/relay.php';
+  const relayUrl = (topic) => `${RELAY_BASE}?t=${encodeURIComponent(topic)}`;
+  const COLORS = ['#f70099', '#01abcc', '#e5b800', '#7b4dff', '#ff7a00', '#00b86b', '#ff477e', '#3a86ff'];
+  const EMOJIS = ['🐰', '🐻', '🦊', '🐯', '🐸', '🐧', '🦄', '🐱'];
+
+  function sendRelay(topic, payload) {
+    return fetch(relayUrl(topic), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).catch(() => {});
+  }
+
+  function pollRelay(topic, onMsg) {
+    let cursor = '';
+    let stopped = false;
+    let timer = null;
+    function tick() {
+      if (stopped) return;
+      const q = cursor ? `&after=${encodeURIComponent(cursor)}` : '&since=1';
+      fetch(`${relayUrl(topic)}${q}&_=${Date.now()}`, { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .then(d => {
+          if (d && d.c) cursor = String(d.c);
+          if (d && Array.isArray(d.msgs)) {
+            d.msgs.forEach(raw => {
+              try { onMsg(JSON.parse(raw)); } catch (_) {}
+            });
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!stopped) timer = setTimeout(tick, document.hidden ? 1000 : 280);
+        });
+    }
+    tick();
+    return () => { stopped = true; clearTimeout(timer); };
+  }
+
+  function playTone(freq, dur = 0.14, vol = 0.15, type = 'triangle', delay = 0) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      const ctx = new AC();
+      const start = ctx.currentTime + 0.02 + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(vol, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + dur + 0.02);
+      setTimeout(() => ctx.close(), (delay + dur + 0.3) * 1000);
+    } catch (_) {}
+  }
+
+  function playFanfare() {
+    playTone(523.25, 0.14, 0.15, 'sawtooth', 0.00);
+    playTone(523.25, 0.14, 0.15, 'sawtooth', 0.14);
+    playTone(659.25, 0.16, 0.16, 'sawtooth', 0.28);
+    playTone(783.99, 0.22, 0.17, 'sawtooth', 0.44);
+    playTone(1046.5, 0.75, 0.18, 'triangle', 0.68);
+  }
+
+  function launchConfetti() {
+    const layer = document.getElementById('confettiLayer');
+    layer.innerHTML = '';
+    const cols = ['#f70099', '#01abcc', '#ffe902', '#7b4dff', '#ff7a00', '#ffffff'];
+    for (let i = 0; i < 72; i++) {
+      const el = document.createElement('span');
+      el.className = 'confetti-piece';
+      const sz = 7 + Math.random() * 8;
+      el.style.width = `${sz}px`;
+      el.style.height = `${Math.round(sz * 0.6)}px`;
+      el.style.left = `${Math.random() * 100}%`;
+      el.style.background = cols[i % cols.length];
+      el.style.setProperty('--drift', `${(Math.random() - 0.5) * 180}px`);
+      el.style.setProperty('--spin', `${(Math.random() > 0.5 ? 1 : -1) * (420 + Math.random() * 520)}deg`);
+      el.style.setProperty('--dur', `${2.2 + Math.random() * 1.4}s`);
+      el.style.setProperty('--delay', `${Math.random() * 0.5}s`);
+      layer.appendChild(el);
+    }
+    setTimeout(() => { layer.innerHTML = ''; }, 4400);
+  }
+
+  const params = new URLSearchParams(location.search);
+  const remoteRoom = params.get('remote');
+
+  // ==================== GUEST PHONE CONTROLLER ====================
+  if (remoteRoom && /^[a-z0-9]{4,12}$/i.test(remoteRoom)) {
+    const room = remoteRoom.toLowerCase();
+    const topic = `run-${room}`;
+    const guestScreen = document.getElementById('guestScreen');
+    const guestRoomBadge = document.getElementById('guestRoomBadge');
+    const guestJoinBox = document.getElementById('guestJoinBox');
+    const guestPlayBox = document.getElementById('guestPlayBox');
+    const guestNameInput = document.getElementById('guestNameInput');
+    const emojiRow = document.getElementById('emojiRow');
+    const guestJoinBtn = document.getElementById('guestJoinBtn');
+    const guestPlayerLabel = document.getElementById('guestPlayerLabel');
+    const guestStateText = document.getElementById('guestStateText');
+    const guestTapBtn = document.getElementById('guestTapBtn');
+    const guestProgressFill = document.getElementById('guestProgressFill');
+    const guestTapCount = document.getElementById('guestTapCount');
+
+    guestScreen.classList.add('open');
+    guestRoomBadge.textContent = `방 번호: ${room}`;
+    guestNameInput.value = localStorage.getItem('run_guest_name') || '';
+
+    let pickedEmoji = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+    EMOJIS.forEach(em => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `emoji-pick${em === pickedEmoji ? ' active' : ''}`;
+      b.textContent = em;
+      b.onclick = () => {
+        pickedEmoji = em;
+        emojiRow.querySelectorAll('.emoji-pick').forEach(x => x.classList.toggle('active', x === b));
+      };
+      emojiRow.appendChild(b);
+    });
+
+    const clientId = 'p' + Math.random().toString(36).slice(2, 8);
+    let joined = false;
+    let goal = 50;
+    let myTaps = 0;
+    let pendingTaps = 0;
+    let phase = 'lobby';
+    let flushTimer = null;
+
+    function updateGuestUI() {
+      const pct = Math.min(100, Math.round((myTaps / goal) * 100));
+      guestProgressFill.style.width = `${pct}%`;
+      guestTapCount.textContent = `${myTaps} / ${goal} 탭`;
+      guestTapBtn.disabled = (phase !== 'racing' || myTaps >= goal);
+    }
+
+    function flushTaps() {
+      flushTimer = null;
+      if (pendingTaps <= 0) return;
+      const sendCount = pendingTaps;
+      pendingTaps = 0;
+      sendRelay(topic, { type: 'tap', id: clientId, count: sendCount, taps: myTaps, ts: Date.now() });
+    }
+
+    guestJoinBtn.onclick = () => {
+      const name = guestNameInput.value.trim() || '도전자';
+      localStorage.setItem('run_guest_name', name);
+      joined = true;
+      guestJoinBox.style.display = 'none';
+      guestPlayBox.style.display = 'flex';
+      guestPlayerLabel.textContent = `${pickedEmoji} ${name}`;
+      sendRelay(topic, { type: 'join', id: clientId, name, emoji: pickedEmoji, ts: Date.now() });
+      playTone(660, 0.12);
+      updateGuestUI();
+    };
+
+    guestTapBtn.onclick = () => {
+      if (phase !== 'racing' || myTaps >= goal) return;
+      myTaps = Math.min(goal, myTaps + 1);
+      pendingTaps++;
+      updateGuestUI();
+      if (!flushTimer) {
+        flushTimer = setTimeout(flushTaps, 120);
+      }
+      if (myTaps >= goal) {
+        flushTaps();
+        guestStateText.textContent = '🎉 완주! 화면을 확인하세요!';
+        playFanfare();
+      }
+    };
+
+    pollRelay(topic, (msg) => {
+      if (!msg || !msg.type) return;
+      if (msg.type === 'state') {
+        if (msg.goal) goal = Number(msg.goal);
+        if (msg.phase === 'lobby') {
+          phase = 'lobby';
+          myTaps = 0;
+          pendingTaps = 0;
+          guestStateText.textContent = '출발 신호를 기다리는 중...';
+        } else if (msg.phase === 'countdown') {
+          phase = 'countdown';
+          myTaps = 0;
+          pendingTaps = 0;
+          guestStateText.textContent = `준비... ${msg.num || ''}!`;
+        } else if (msg.phase === 'racing') {
+          phase = 'racing';
+          guestStateText.textContent = '🚀 지금! 마구 눌러요!!';
+        } else if (msg.phase === 'finished') {
+          phase = 'finished';
+          if (msg.winner) guestStateText.textContent = `🏆 우승: ${msg.winner}!`;
+        }
+        updateGuestUI();
+      }
+    });
+    return;
+  }
+
+  // ==================== HOST TRACK SCREEN ====================
+  let room = sessionStorage.getItem('run_host_room') || '';
+  if (!/^[0-9]{4}$/.test(room)) {
+    room = String(Math.floor(1000 + Math.random() * 9000));
+    sessionStorage.setItem('run_host_room', room);
+  }
+  const topic = `run-${room}`;
+
+  let goal = 50;
+  let phase = 'lobby'; // lobby | countdown | racing | finished
+  let players = []; // { id, name, emoji, color, taps, finishOrder, isLocal }
+  let finishedCount = 0;
+
+  const qrCanvas = document.getElementById('qrCanvas');
+  const roomBadge = document.getElementById('roomBadge');
+  const qrLinkBox = document.getElementById('qrLinkBox');
+  const lanesEl = document.getElementById('lanes');
+  const trackStatus = document.getElementById('trackStatus');
+  const playerCountBadge = document.getElementById('playerCountBadge');
+  const podiumBanner = document.getElementById('podiumBanner');
+  const podiumTitle = document.getElementById('podiumTitle');
+  const podiumList = document.getElementById('podiumList');
+  const localTapBar = document.getElementById('localTapBar');
+  const localTapBtn = document.getElementById('localTapBtn');
+  const countdownOverlay = document.getElementById('countdownOverlay');
+  const countdownNum = document.getElementById('countdownNum');
+
+  function buildJoinUrl() {
+    const isHttp = /^https?:$/i.test(location.protocol);
+    const base = isHttp ? `${location.origin}${location.pathname}` : 'https://xn--b71baa.com/r/';
+    return `${base}?remote=${room}`;
+  }
+
+  function drawQr() {
+    const url = buildJoinUrl();
+    roomBadge.textContent = `방 번호: ${room}`;
+    qrLinkBox.textContent = url;
+    if (typeof window.qrcode === 'function') {
+      try {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(url);
+        qr.make();
+        qrCanvas.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+      } catch (_) {}
+    }
+  }
+
+  function renderLanes(bobId = null) {
+    playerCountBadge.textContent = `${players.length}명 참가`;
+    if (phase === 'lobby') {
+      trackStatus.textContent = `참가자 대기 중 · 목표 ${goal}탭`;
+    } else if (phase === 'racing') {
+      trackStatus.textContent = `🔥 달리는 중! 목표 ${goal}탭`;
+    } else if (phase === 'finished') {
+      trackStatus.textContent = `🏁 경기 종료! 목표 ${goal}탭`;
+    }
+
+    const hasLocal = players.some(p => p.isLocal);
+    localTapBar.style.display = hasLocal ? 'flex' : 'none';
+    localTapBtn.disabled = phase !== 'racing';
+
+    if (players.length === 0) {
+      lanesEl.innerHTML = `<div class="empty-track">왼쪽 QR 코드를 스마트폰으로 찍거나<br>위쪽 <b>+ 나도 참가</b> 버튼을 눌러 바로 시작해 보세요!</div>`;
+      return;
+    }
+
+    const ranked = [...players].sort((a, b) => {
+      if (a.finishOrder && b.finishOrder) return a.finishOrder - b.finishOrder;
+      if (a.finishOrder) return -1;
+      if (b.finishOrder) return 1;
+      return b.taps - a.taps;
+    });
+    const rankMap = new Map(ranked.map((p, i) => [p.id, i + 1]));
+
+    lanesEl.innerHTML = '';
+    const trackWidth = Math.max(200, lanesEl.clientWidth - 78);
+
+    players.forEach(p => {
+      const pct = Math.min(1, p.taps / goal);
+      const lane = document.createElement('div');
+      lane.className = 'lane';
+
+      const fill = document.createElement('div');
+      fill.className = 'lane-fill';
+      fill.style.background = p.color;
+      fill.style.width = `${Math.round(pct * 100)}%`;
+
+      const finish = document.createElement('div');
+      finish.className = 'lane-finish';
+
+      const label = document.createElement('div');
+      label.className = 'lane-label';
+      const rankBadge = document.createElement('span');
+      rankBadge.className = 'lane-rank';
+      rankBadge.textContent = p.finishOrder ? `${p.finishOrder}등` : `${rankMap.get(p.id)}`;
+      const nameEl = document.createElement('span');
+      nameEl.textContent = p.name;
+      label.appendChild(rankBadge);
+      label.appendChild(nameEl);
+
+      const runner = document.createElement('div');
+      runner.className = `runner${bobId === p.id ? ' bob' : ''}`;
+      runner.style.borderColor = p.color;
+      runner.style.left = `${12 + Math.round(pct * trackWidth)}px`;
+      runner.textContent = p.emoji;
+
+      const score = document.createElement('div');
+      score.className = 'lane-score';
+      score.textContent = `${p.taps}/${goal}`;
+
+      lane.appendChild(fill);
+      lane.appendChild(finish);
+      lane.appendChild(label);
+      lane.appendChild(runner);
+      lane.appendChild(score);
+      lanesEl.appendChild(lane);
+    });
+  }
+
+  function addPlayer(id, name, emoji, isLocal = false) {
+    if (players.some(p => p.id === id)) return;
+    if (players.length >= 8) return;
+    const idx = players.length;
+    players.push({
+      id,
+      name: (name || `선수${idx + 1}`).slice(0, 10),
+      emoji: emoji || EMOJIS[idx % EMOJIS.length],
+      color: COLORS[idx % COLORS.length],
+      taps: 0,
+      finishOrder: null,
+      isLocal
+    });
+    playTone(587, 0.08, 0.12);
+    renderLanes();
+  }
+
+  function addTaps(id, count) {
+    if (phase !== 'racing') return;
+    const p = players.find(x => x.id === id);
+    if (!p || p.finishOrder) return;
+    p.taps = Math.min(goal, p.taps + count);
+    if (p.taps >= goal) {
+      finishedCount++;
+      p.finishOrder = finishedCount;
+      if (finishedCount === 1) {
+        phase = 'finished';
+        playFanfare();
+        launchConfetti();
+        showPodium(p);
+        sendRelay(topic, { type: 'state', phase: 'finished', goal, winner: p.name });
+      }
+    }
+    renderLanes(id);
+  }
+
+  function showPodium(winner) {
+    podiumTitle.textContent = `🏆 ${winner.emoji} ${winner.name} 1등! 팡파레!`;
+    podiumList.innerHTML = '';
+    const sorted = [...players].sort((a, b) => {
+      if (a.finishOrder && b.finishOrder) return a.finishOrder - b.finishOrder;
+      if (a.finishOrder) return -1;
+      if (b.finishOrder) return 1;
+      return b.taps - a.taps;
+    }).slice(0, 3);
+    const medals = ['🥇', '🥈', '🥉'];
+    sorted.forEach((p, i) => {
+      const item = document.createElement('span');
+      item.className = 'podium-item';
+      item.textContent = `${medals[i]} ${p.name} (${p.taps})`;
+      podiumList.appendChild(item);
+    });
+    podiumBanner.classList.add('show');
+  }
+
+  function startRace() {
+    if (players.length === 0) {
+      addPlayer('local-1', '나', '🐰', true);
+    }
+    if (phase === 'countdown') return;
+    phase = 'countdown';
+    finishedCount = 0;
+    podiumBanner.classList.remove('show');
+    players.forEach(p => { p.taps = 0; p.finishOrder = null; });
+    renderLanes();
+
+    let count = 3;
+    countdownOverlay.classList.add('show');
+    const step = () => {
+      if (count > 0) {
+        countdownNum.textContent = String(count);
+        countdownNum.style.animation = 'none';
+        void countdownNum.offsetWidth;
+        countdownNum.style.animation = '';
+        playTone(440, 0.14, 0.16);
+        sendRelay(topic, { type: 'state', phase: 'countdown', num: count, goal });
+        count--;
+        setTimeout(step, 800);
+      } else {
+        countdownNum.textContent = '출발!';
+        playTone(880, 0.35, 0.18, 'sawtooth');
+        phase = 'racing';
+        sendRelay(topic, { type: 'state', phase: 'racing', goal });
+        renderLanes();
+        setTimeout(() => countdownOverlay.classList.remove('show'), 550);
+      }
+    };
+    step();
+  }
+
+  // Host UI controls
+  document.querySelectorAll('.goal-chip').forEach(chip => {
+    chip.onclick = () => {
+      if (phase === 'racing' || phase === 'countdown') return;
+      goal = Number(chip.dataset.goal);
+      document.querySelectorAll('.goal-chip').forEach(c => c.classList.toggle('active', c === chip));
+      sendRelay(topic, { type: 'state', phase: 'lobby', goal });
+      renderLanes();
+    };
+  });
+
+  document.getElementById('addLocalBtn').onclick = () => {
+    if (!players.some(p => p.isLocal)) {
+      addPlayer('local-1', '나', '🐰', true);
+    }
+  };
+
+  document.getElementById('startRaceBtn').onclick = startRace;
+
+  document.getElementById('resetRaceBtn').onclick = () => {
+    phase = 'lobby';
+    finishedCount = 0;
+    podiumBanner.classList.remove('show');
+    players.forEach(p => { p.taps = 0; p.finishOrder = null; });
+    sendRelay(topic, { type: 'state', phase: 'lobby', goal });
+    renderLanes();
+  };
+
+  localTapBtn.onclick = () => addTaps('local-1', 1);
+
+  window.addEventListener('resize', () => renderLanes());
+
+  // Listen for guest QR joins & taps
+  pollRelay(topic, (msg) => {
+    if (!msg || !msg.type) return;
+    if (msg.type === 'join' && msg.id) {
+      addPlayer(msg.id, msg.name, msg.emoji, false);
+      sendRelay(topic, { type: 'state', phase, goal });
+    } else if (msg.type === 'tap' && msg.id) {
+      const cnt = Math.max(1, Math.min(20, Number(msg.count) || 1));
+      addTaps(msg.id, cnt);
+    }
+  });
+
+  drawQr();
+  renderLanes();
+})();
+</script>
+</body>
+</html>
