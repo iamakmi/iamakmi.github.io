@@ -1443,7 +1443,6 @@ h1 {
     </div>
   </div>
   <div class="top-actions">
-    <button class="icon-btn" id="qrBtn" type="button" style="background:var(--yellow);">QR</button>
     <button class="icon-btn" id="rulesBtn" type="button">규칙</button>
     <button class="icon-btn" id="newGameBtn" type="button">새 게임</button>
   </div>
@@ -2665,7 +2664,6 @@ h1 {
   }
 
   // Host QR Modal logic
-  const qrBtn = document.getElementById('qrBtn');
   const qrModal = document.getElementById('qrModal');
   const closeQrBtn = document.getElementById('closeQrBtn');
   const qrCanvas = document.getElementById('qrCanvas');
@@ -2788,14 +2786,14 @@ h1 {
     broadcastSync(true);
   }
 
-  qrBtn.onclick = () => {
+  function openQrModal() {
     const url = buildRemoteUrl();
     qrRoomPill.textContent = `방 번호: ${hostRoom}`;
     qrUrlText.textContent = url;
     renderQrCode(url);
     ensureHostPolling();
     qrModal.classList.add('open');
-  };
+  }
 
   closeQrBtn.onclick = () => qrModal.classList.remove('open');
 
@@ -2834,7 +2832,7 @@ h1 {
     applyDockState();
   };
 
-  qrDockCode.onclick = () => qrBtn.click();
+  qrDockCode.onclick = () => openQrModal();
 
   applyDockState();
 
