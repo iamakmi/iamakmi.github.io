@@ -1290,6 +1290,71 @@ h1 {
   align-items: center;
   justify-content: center;
 }
+
+.remote-team-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.remote-team-btn {
+  min-height: 52px;
+  padding: 8px 10px;
+  border-radius: 15px;
+  border: 2.5px solid var(--line);
+  background: #f5f2f8;
+  color: #1A1A22;
+  font-family: 'Jua', sans-serif;
+  font-size: 16px;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.remote-team-btn.active {
+  background: var(--yellow);
+  box-shadow: inset 0 0 0 2px var(--pink-fill), 0 3px 0 var(--shadow);
+}
+
+.remote-team-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  flex-shrink: 0;
+}
+
+.remote-team-badge {
+  font-family: 'Jua', sans-serif;
+  font-size: 15px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: #ffffff;
+  color: #1A1A22;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.remote-turn-banner {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: #f2f4f8;
+  font-family: 'Jua', sans-serif;
+  font-size: 16px;
+}
+
+.remote-turn-banner.my-turn {
+  background: #d8ffdf;
+  color: #0b5d22;
+}
 </style>
 </head>
 <body>
@@ -1437,10 +1502,9 @@ h1 {
     <div class="qr-box">
       <div class="qr-canvas" id="qrCanvas"></div>
       <div class="qr-code-pill" id="qrRoomPill">방 번호: ----</div>
-      <div class="qr-status" id="qrStatusText">다른 사람이 스마트폰으로 QR을 찍으면<br>바로 윷을 던질 수 있어요!</div>
-      <div class="qr-url" id="qrUrlText"></div>
+      <div class="qr-status" id="qrStatusText">다른 사람이 QR을 찍고 <b>어느 편인지</b> 고르면<br>자기 차례에 바로 윷을 던질 수 있어요!</div>
+      <div class="qr-url" id="qrUrlText" style="user-select:text;"></div>
     </div>
-    <button class="primary-btn" id="copyQrUrlBtn" type="button">링크 복사</button>
     <button class="icon-btn" id="closeQrBtn" type="button">닫기 (연결은 유지돼요)</button>
   </div>
 </div>
@@ -1451,11 +1515,26 @@ h1 {
     <img class="remote-avatar" src="wonsaem-face.jpg" alt="원쌤">
     <div style="font-family:'Jua',sans-serif;font-size:26px;line-height:1.15;">똑똑똑 윷 던지기!</div>
     <div class="qr-code-pill" id="remoteRoomBadge">방 번호: ----</div>
-    <input id="remoteNameInput" type="text" maxlength="10" placeholder="내 이름 (예: 민지)" style="width:100%;height:46px;padding:0 12px;border:2.5px solid var(--line);border-radius:14px;font-size:16px;font-weight:700;text-align:center;">
-    <button class="remote-throw-btn" id="remoteThrowBtn" type="button">🎲 윷 던지기!</button>
-    <div class="remote-result-pill" id="remoteResultPill">준비 완료! 눌러서 던져 보세요</div>
-    <div class="qr-status" id="remoteStatus">화면과 실시간으로 연결돼 있어요</div>
-    <img src="ddok-logo.jpg" alt="똑똑똑 미술학원" style="max-width:190px;width:100%;height:auto;border-radius:8px;border:1.5px solid var(--line);padding:3px;background:#fff;">
+
+    <!-- Step 1: Choose team & name -->
+    <div id="remoteJoinStep" style="width:100%;display:flex;flex-direction:column;gap:10px;align-items:center;">
+      <div style="font-family:'Jua',sans-serif;font-size:17px;">어느 편으로 던질까요?</div>
+      <div class="remote-team-grid" id="remoteTeamGrid"></div>
+      <input id="remoteNameInput" type="text" maxlength="10" placeholder="내 이름 (선택, 예: 민지)" style="width:100%;height:46px;padding:0 12px;border:2.5px solid var(--line);border-radius:14px;font-size:16px;font-weight:700;text-align:center;">
+      <button class="primary-btn" id="remoteJoinBtn" type="button" style="width:100%;">입장하기!</button>
+    </div>
+
+    <!-- Step 2: Throw screen -->
+    <div id="remotePlayStep" style="width:100%;display:none;flex-direction:column;gap:11px;align-items:center;">
+      <div class="remote-team-badge" id="remoteMyTeamBadge">하늘 팀</div>
+      <div class="remote-turn-banner" id="remoteTurnBanner">보드 차례를 확인하는 중...</div>
+      <button class="remote-throw-btn" id="remoteThrowBtn" type="button">🎲 윷 던지기!</button>
+      <div class="remote-result-pill" id="remoteResultPill">준비 완료!</div>
+      <div class="qr-status" id="remoteStatus">화면과 실시간으로 연결돼 있어요</div>
+      <button class="icon-btn" id="remoteSwitchTeamBtn" type="button">편 바꾸기</button>
+    </div>
+
+    <img src="ddok-logo.jpg" alt="똑똑똑 미술학원" style="max-width:185px;width:100%;height:auto;border-radius:8px;border:1.5px solid var(--line);padding:3px;background:#fff;">
   </div>
 </div>
 
@@ -2351,48 +2430,155 @@ h1 {
     return () => { stopped = true; clearTimeout(timer); };
   }
 
+  const TEAM_COLORS_CSS = ['#01abcc', '#f70099', '#e5b800', '#7b4dff'];
+
   if (remoteRoomParam && /^[a-z0-9]{4,12}$/i.test(remoteRoomParam)) {
-    // Guest Remote Controller Mode
+    // Guest Remote Controller Mode (with team selection + live turn sync)
     const room = remoteRoomParam.toLowerCase();
     const topic = `yut-${room}`;
     const remoteScreen = document.getElementById('remoteScreen');
     const remoteRoomBadge = document.getElementById('remoteRoomBadge');
+    const remoteJoinStep = document.getElementById('remoteJoinStep');
+    const remotePlayStep = document.getElementById('remotePlayStep');
+    const remoteTeamGrid = document.getElementById('remoteTeamGrid');
     const remoteNameInput = document.getElementById('remoteNameInput');
+    const remoteJoinBtn = document.getElementById('remoteJoinBtn');
+    const remoteMyTeamBadge = document.getElementById('remoteMyTeamBadge');
+    const remoteTurnBanner = document.getElementById('remoteTurnBanner');
     const remoteThrowBtn = document.getElementById('remoteThrowBtn');
     const remoteResultPill = document.getElementById('remoteResultPill');
     const remoteStatus = document.getElementById('remoteStatus');
+    const remoteSwitchTeamBtn = document.getElementById('remoteSwitchTeamBtn');
 
     remoteScreen.classList.add('open');
     remoteRoomBadge.textContent = `방 번호: ${room.toUpperCase()}`;
     remoteNameInput.value = localStorage.getItem('yut_remote_name') || '';
 
     const clientId = 'g' + Math.random().toString(36).slice(2, 8);
-    const sendJoin = () => {
+    let teams = [
+      { idx: 0, name: '하늘 팀' },
+      { idx: 1, name: '핑크 팀' }
+    ];
+    let selectedTeam = Number(localStorage.getItem(`yut_remote_team_${room}`) || '0');
+    if (Number.isNaN(selectedTeam) || selectedTeam < 0) selectedTeam = 0;
+    let joined = false;
+    let currentTurn = 0;
+    let canThrow = true;
+    let winnerName = '';
+
+    function getTeamName(idx) {
+      const t = teams.find(x => x.idx === idx);
+      return t ? t.name : `${idx + 1}팀`;
+    }
+
+    function renderTeamPicker() {
+      remoteTeamGrid.innerHTML = '';
+      if (!teams.some(t => t.idx === selectedTeam)) selectedTeam = teams[0]?.idx ?? 0;
+      teams.forEach(t => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `remote-team-btn${t.idx === selectedTeam ? ' active' : ''}`;
+        const dot = document.createElement('span');
+        dot.className = 'remote-team-dot';
+        dot.style.background = TEAM_COLORS_CSS[t.idx % TEAM_COLORS_CSS.length];
+        const label = document.createElement('span');
+        label.textContent = t.name;
+        btn.appendChild(dot);
+        btn.appendChild(label);
+        btn.onclick = () => {
+          selectedTeam = t.idx;
+          localStorage.setItem(`yut_remote_team_${room}`, String(selectedTeam));
+          renderTeamPicker();
+        };
+        remoteTeamGrid.appendChild(btn);
+      });
+    }
+
+    function renderTurnUI() {
+      const myName = remoteNameInput.value.trim() || '손님';
+      const dotColor = TEAM_COLORS_CSS[selectedTeam % TEAM_COLORS_CSS.length];
+      remoteMyTeamBadge.innerHTML = `<span class="remote-team-dot" style="background:${dotColor};"></span><span></span>`;
+      remoteMyTeamBadge.querySelectorAll('span')[1].textContent = `${getTeamName(selectedTeam)} · ${myName}`;
+
+      if (winnerName) {
+        remoteTurnBanner.classList.remove('my-turn');
+        remoteTurnBanner.textContent = `🏆 ${winnerName} 승리! 새 게임을 기다려요`;
+        remoteThrowBtn.disabled = true;
+        return;
+      }
+
+      if (currentTurn === selectedTeam) {
+        if (canThrow) {
+          remoteTurnBanner.classList.add('my-turn');
+          remoteTurnBanner.textContent = '🟢 우리 편 차례! 지금 던지세요!';
+          remoteThrowBtn.disabled = false;
+        } else {
+          remoteTurnBanner.classList.remove('my-turn');
+          remoteTurnBanner.textContent = '보드에서 말을 움직이는 중이에요...';
+          remoteThrowBtn.disabled = true;
+        }
+      } else {
+        remoteTurnBanner.classList.remove('my-turn');
+        remoteTurnBanner.textContent = `⏳ 지금은 ${getTeamName(currentTurn)} 차례예요`;
+        remoteThrowBtn.disabled = true;
+      }
+    }
+
+    renderTeamPicker();
+    sendRelay(topic, { type: 'hello', id: clientId, ts: Date.now() });
+
+    remoteJoinBtn.onclick = () => {
       const name = remoteNameInput.value.trim() || '손님';
-      sendRelay(topic, { type: 'join', id: clientId, name, ts: Date.now() });
+      localStorage.setItem('yut_remote_name', name);
+      localStorage.setItem(`yut_remote_team_${room}`, String(selectedTeam));
+      joined = true;
+      remoteJoinStep.style.display = 'none';
+      remotePlayStep.style.display = 'flex';
+      sendRelay(topic, { type: 'join', id: clientId, name, team: selectedTeam, ts: Date.now() });
+      renderTurnUI();
     };
-    sendJoin();
+
+    remoteSwitchTeamBtn.onclick = () => {
+      joined = false;
+      remotePlayStep.style.display = 'none';
+      remoteJoinStep.style.display = 'flex';
+      renderTeamPicker();
+    };
 
     pollRelay(topic, (msg) => {
-      if (msg && msg.type === 'result') {
+      if (!msg || !msg.type) return;
+      if (msg.type === 'sync') {
+        if (Array.isArray(msg.teams) && msg.teams.length > 0) {
+          teams = msg.teams;
+          if (!joined) renderTeamPicker();
+        }
+        if (typeof msg.turn === 'number') currentTurn = msg.turn;
+        canThrow = !!msg.canThrow;
+        winnerName = msg.winnerName || '';
+        if (joined) renderTurnUI();
+      } else if (msg.type === 'result') {
         const who = msg.by ? `${msg.by}님 ` : '';
         remoteResultPill.textContent = `🎉 ${who}${msg.label}!`;
         remoteStatus.textContent = msg.note || '메인 보드에 반영됐어요!';
-      } else if (msg && msg.type === 'busy') {
+      } else if (msg.type === 'busy') {
         remoteResultPill.textContent = '잠깐만요!';
-        remoteStatus.textContent = msg.note || '지금은 말을 움직일 차례예요.';
+        remoteStatus.textContent = msg.note || '지금은 던질 차례가 아니에요.';
       }
     });
 
     remoteThrowBtn.onclick = () => {
+      if (currentTurn !== selectedTeam || !canThrow) {
+        remoteStatus.textContent = `지금은 ${getTeamName(currentTurn)} 차례예요!`;
+        return;
+      }
       const name = remoteNameInput.value.trim() || '손님';
       localStorage.setItem('yut_remote_name', name);
       remoteThrowBtn.disabled = true;
       remoteResultPill.textContent = '슝~! 윷을 던졌어요!';
       playClack(380, 0.08);
-      sendRelay(topic, { type: 'throw', id: clientId, name, ts: Date.now() })
+      sendRelay(topic, { type: 'throw', id: clientId, name, team: selectedTeam, ts: Date.now() })
         .finally(() => {
-          setTimeout(() => { remoteThrowBtn.disabled = false; }, 900);
+          setTimeout(() => { if (joined) renderTurnUI(); }, 950);
         });
     };
     return;
@@ -2402,7 +2588,6 @@ h1 {
   const qrBtn = document.getElementById('qrBtn');
   const qrModal = document.getElementById('qrModal');
   const closeQrBtn = document.getElementById('closeQrBtn');
-  const copyQrUrlBtn = document.getElementById('copyQrUrlBtn');
   const qrCanvas = document.getElementById('qrCanvas');
   const qrRoomPill = document.getElementById('qrRoomPill');
   const qrStatusText = document.getElementById('qrStatusText');
@@ -2414,8 +2599,38 @@ h1 {
     sessionStorage.setItem('yut_host_room', hostRoom);
   }
   const hostTopic = `yut-${hostRoom}`;
-  const connectedGuests = new Set();
+  const connectedGuests = new Map(); // id -> { name, team }
   let stopHostPoll = null;
+  let lastSyncKey = '';
+
+  function broadcastSync(force = false) {
+    if (!stopHostPoll && !force) return;
+    const nTeams = activeTeamCount();
+    const teams = [];
+    for (let i = 0; i < nTeams; i++) {
+      // In AI mode, only let humans join team 0 (or show team 1 labeled as AI)
+      if (mode === 'ai' && i === 1) continue;
+      teams.push({ idx: i, name: teamLabel(i) });
+    }
+    const payload = {
+      type: 'sync',
+      teams,
+      turn,
+      canThrow: winner === null && !(mode === 'ai' && turn === 1) && canThrowNow(),
+      winnerName: winner !== null ? teamLabel(winner) : ''
+    };
+    const key = JSON.stringify(payload);
+    if (!force && key === lastSyncKey) return;
+    lastSyncKey = key;
+    sendRelay(hostTopic, payload);
+  }
+
+  function formatGuestSummary() {
+    if (connectedGuests.size === 0) {
+      return '다른 사람이 QR을 찍고 <b>어느 편인지</b> 고르면<br>자기 차례에 바로 윷을 던질 수 있어요!';
+    }
+    return `지금 ${connectedGuests.size}명 연결 중! (자기 편 차례에만 던지기 가능)`;
+  }
 
   function buildRemoteUrl() {
     const isHttp = /^https?:$/i.test(location.protocol);
@@ -2440,23 +2655,36 @@ h1 {
   }
 
   function ensureHostPolling() {
-    if (stopHostPoll) return;
+    if (stopHostPoll) {
+      broadcastSync(true);
+      return;
+    }
     stopHostPoll = pollRelay(hostTopic, (msg) => {
       if (!msg || !msg.type) return;
+      if (msg.type === 'hello') {
+        broadcastSync(true);
+        return;
+      }
       if (msg.type === 'join' && msg.id) {
-        connectedGuests.add(msg.id);
-        qrStatusText.textContent = `지금 ${connectedGuests.size}명이 QR로 연결돼 있어요!`;
+        connectedGuests.set(msg.id, { name: msg.name || '손님', team: Number(msg.team) || 0 });
+        qrStatusText.innerHTML = formatGuestSummary();
+        broadcastSync(true);
         return;
       }
       if (msg.type === 'throw') {
-        if (msg.id) connectedGuests.add(msg.id);
+        const guestTeam = typeof msg.team === 'number' ? msg.team : 0;
         const by = (msg.name || '손님').slice(0, 12);
+        if (msg.id) connectedGuests.set(msg.id, { name: by, team: guestTeam });
         if (winner !== null) {
           sendRelay(hostTopic, { type: 'busy', by, note: '게임이 끝났어요! 새 게임을 눌러 주세요.' });
           return;
         }
         if (mode === 'ai' && turn === 1) {
           sendRelay(hostTopic, { type: 'busy', by, note: '지금은 원쌤 차례예요!' });
+          return;
+        }
+        if (guestTeam !== turn) {
+          sendRelay(hostTopic, { type: 'busy', by, note: `지금은 ${teamLabel(turn)} 차례예요!` });
           return;
         }
         if (!canThrowNow()) {
@@ -2466,12 +2694,18 @@ h1 {
         const val = doThrow();
         if (val !== null) {
           const label = `${ROLL_NAMES[val]} (${val > 0 ? '+' + val : val})`;
-          statusMsg.textContent = `📱 ${by}님이 ${label}을(를) 던졌어요!`;
-          qrStatusText.textContent = `방금 ${by}님이 ${label} 던짐! (${connectedGuests.size}명 연결)`;
-          sendRelay(hostTopic, { type: 'result', by, label, note: `${teamLabel(turn)} 차례에서 반영됐어요!` });
+          statusMsg.textContent = `📱 [${teamLabel(guestTeam)}] ${by}님이 ${label}을(를) 던졌어요!`;
+          qrStatusText.textContent = `방금 ${by}님(${teamLabel(guestTeam)})이 ${label} 던짐! (${connectedGuests.size}명 연결)`;
+          sendRelay(hostTopic, { type: 'result', by, label, note: `${teamLabel(guestTeam)} 차례에 반영됐어요!` });
+          broadcastSync(true);
         }
       }
     });
+    // Keep remote phones synced whenever turn/phase changes
+    setInterval(() => {
+      if (stopHostPoll) broadcastSync(false);
+    }, 900);
+    broadcastSync(true);
   }
 
   qrBtn.onclick = () => {
@@ -2484,16 +2718,6 @@ h1 {
   };
 
   closeQrBtn.onclick = () => qrModal.classList.remove('open');
-
-  copyQrUrlBtn.onclick = () => {
-    const url = buildRemoteUrl();
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(() => {
-        copyQrUrlBtn.textContent = '복사 완료!';
-        setTimeout(() => { copyQrUrlBtn.textContent = '링크 복사'; }, 1400);
-      }).catch(() => {});
-    }
-  };
 
   if (!customNames[0]) {
     openSetupModal(true);
