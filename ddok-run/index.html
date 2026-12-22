@@ -257,24 +257,42 @@ button, input {
 
 .lane {
   position: relative;
-  height: 58px;
   border-radius: 16px;
   border: 2.5px solid var(--line);
   background: #fff9f2;
   overflow: hidden;
   display: flex;
-  align-items: center;
+  flex-direction: column;
 }
 
 .lane:nth-child(even) {
   background: #f4fbff;
 }
 
+.lane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px 4px;
+  border-bottom: 1.5px dashed rgba(26, 26, 34, 0.14);
+  background: rgba(255, 255, 255, 0.72);
+  position: relative;
+  z-index: 2;
+}
+
+.lane-track {
+  position: relative;
+  height: 70px;
+  width: 100%;
+  overflow: hidden;
+}
+
 .lane-finish {
   position: absolute;
   top: 0;
   bottom: 0;
-  right: 12px;
+  right: 10px;
   width: 12px;
   background-image: linear-gradient(45deg, #1A1A22 25%, transparent 25%),
                     linear-gradient(-45deg, #1A1A22 25%, transparent 25%),
@@ -291,20 +309,18 @@ button, input {
   top: 0;
   bottom: 0;
   width: 0%;
-  opacity: 0.2;
+  opacity: 0.22;
   transition: width 0.12s linear;
 }
 
 .lane-label {
-  position: relative;
-  z-index: 2;
-  padding-left: 10px;
   display: flex;
   align-items: center;
   gap: 6px;
   font-family: 'Jua', sans-serif;
-  font-size: 14px;
-  pointer-events: none;
+  font-size: 15px;
+  color: var(--ink);
+  min-width: 0;
 }
 
 .lane-rank {
@@ -313,20 +329,22 @@ button, input {
   justify-content: center;
   min-width: 24px;
   height: 24px;
+  padding: 0 5px;
   border-radius: 999px;
   border: 2px solid var(--line);
-  background: #ffffff;
+  background: var(--yellow);
   font-size: 12px;
+  flex-shrink: 0;
 }
 
 .runner {
   position: absolute;
   z-index: 3;
-  left: 12px;
+  left: 10px;
   top: 50%;
   transform: translate(0, -50%);
-  width: 44px;
-  height: 58px;
+  width: 48px;
+  height: 62px;
   border-radius: 12px;
   border: 2.5px solid var(--line);
   box-shadow: 0 3px 0 var(--shadow);
@@ -358,15 +376,13 @@ button, input {
 }
 
 .lane-score {
-  position: absolute;
-  right: 32px;
-  z-index: 2;
   font-family: 'Jua', sans-serif;
   font-size: 14px;
-  background: rgba(255, 255, 255, 0.9);
+  background: #ffffff;
   border: 1.5px solid var(--line);
   border-radius: 999px;
-  padding: 2px 8px;
+  padding: 2px 9px;
+  flex-shrink: 0;
 }
 
 .local-tap-bar {
@@ -1183,13 +1199,8 @@ button, input {
       const lane = document.createElement('div');
       lane.className = 'lane';
 
-      const fill = document.createElement('div');
-      fill.className = 'lane-fill';
-      fill.style.background = p.color;
-      fill.style.width = `${Math.round(pct * 100)}%`;
-
-      const finish = document.createElement('div');
-      finish.className = 'lane-finish';
+      const head = document.createElement('div');
+      head.className = 'lane-head';
 
       const label = document.createElement('div');
       label.className = 'lane-label';
@@ -1201,10 +1212,28 @@ button, input {
       label.appendChild(rankBadge);
       label.appendChild(nameEl);
 
+      const score = document.createElement('div');
+      score.className = 'lane-score';
+      score.textContent = `${p.taps}/${goal}`;
+
+      head.appendChild(label);
+      head.appendChild(score);
+
+      const track = document.createElement('div');
+      track.className = 'lane-track';
+
+      const fill = document.createElement('div');
+      fill.className = 'lane-fill';
+      fill.style.background = p.color;
+      fill.style.width = `${Math.round(pct * 100)}%`;
+
+      const finish = document.createElement('div');
+      finish.className = 'lane-finish';
+
       const runner = document.createElement('div');
       runner.className = `runner${bobId === p.id ? ' bob' : ''}`;
       runner.style.borderColor = p.color;
-      runner.style.left = `${12 + Math.round(pct * trackWidth)}px`;
+      runner.style.left = `${10 + Math.round(pct * Math.max(80, trackWidth - 10))}px`;
       if (isCharImg(p.emoji)) {
         const img = document.createElement('img');
         img.src = p.emoji;
@@ -1214,15 +1243,12 @@ button, input {
         runner.textContent = p.emoji;
       }
 
-      const score = document.createElement('div');
-      score.className = 'lane-score';
-      score.textContent = `${p.taps}/${goal}`;
+      track.appendChild(fill);
+      track.appendChild(finish);
+      track.appendChild(runner);
 
-      lane.appendChild(fill);
-      lane.appendChild(finish);
-      lane.appendChild(label);
-      lane.appendChild(runner);
-      lane.appendChild(score);
+      lane.appendChild(head);
+      lane.appendChild(track);
       lanesEl.appendChild(lane);
     });
   }
