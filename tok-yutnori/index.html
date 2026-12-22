@@ -1000,7 +1000,7 @@ h1 {
     </div>
     <div class="title-text">
       <h1>윷놀이</h1>
-      <span class="mode-badge" id="modeBadge">피클이랑 한 판</span>
+      <span class="mode-badge" id="modeBadge">똑순이와 한 판</span>
     </div>
   </div>
   <div class="top-actions">
@@ -1053,7 +1053,7 @@ h1 {
       </div>
       <div class="player-box p1" id="p1Box">
         <div class="player-head">
-          <span class="player-name"><span class="dot p1"></span><span id="p1Name">피클</span></span>
+          <span class="player-name"><span class="dot p1"></span><span id="p1Name">똑순이</span></span>
           <span class="score-text" id="p1Score">완주 0/4</span>
         </div>
         <div class="bench-row" id="p1Bench"></div>
@@ -1091,7 +1091,7 @@ h1 {
     <div class="option-group">
       <div class="option-label">대전 방식</div>
       <div class="seg-row">
-        <button class="seg-btn active" data-mode="ai" type="button">피클이랑 한 판</button>
+        <button class="seg-btn active" data-mode="ai" type="button">똑순이와 한 판</button>
         <button class="seg-btn" data-mode="pvp" type="button">둘이서 번갈아</button>
       </div>
     </div>
@@ -1380,7 +1380,7 @@ h1 {
   const winBanner = document.getElementById('winBanner');
 
   function teamLabel(t) {
-    if (mode === 'ai') return t === 0 ? (p0CustomName || '플레이어') : '피클';
+    if (mode === 'ai') return t === 0 ? (p0CustomName || '플레이어') : '똑순이';
     return t === 0 ? (p0CustomName || '하늘 팀') : (p1CustomName || '핑크 팀');
   }
 
@@ -1401,7 +1401,7 @@ h1 {
   }
 
   function render() {
-    modeBadge.textContent = mode === 'ai' ? '피클이랑 한 판' : '둘이서 번갈아';
+    modeBadge.textContent = mode === 'ai' ? '똑순이와 한 판' : '둘이서 번갈아';
     p0Name.textContent = teamLabel(0);
     p1Name.textContent = teamLabel(1);
 
@@ -1513,7 +1513,7 @@ h1 {
     if (winner !== null) {
       statusMsg.textContent = `${teamLabel(winner)}이(가) 먼저 모든 말을 완주시켰어요!`;
     } else if (mode === 'ai' && turn === 1) {
-      statusMsg.textContent = '피클이 생각 중이에요...';
+      statusMsg.textContent = '똑순이가 생각 중이에요...';
     } else if (canThrowNow()) {
       statusMsg.textContent = `${teamLabel(turn)} 차례! 윷을 던져 주세요.`;
     } else if (rolls.length > 0) {
