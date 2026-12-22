@@ -217,9 +217,9 @@ button, input, select {
   }
 
   .desktop-brand-card img.char-hero {
-    width: 138px;
+    width: 100%;
+    max-width: 168px;
     height: auto;
-    max-height: 210px;
     object-fit: contain;
     display: block;
   }
@@ -280,7 +280,7 @@ button, input, select {
 }
 
 .closed-char {
-  width: 118px !important;
+  width: 146px !important;
   height: auto !important;
   border-radius: 18px !important;
   border: 2.5px solid var(--line) !important;
@@ -1241,7 +1241,7 @@ html[data-skin="yellow"] .action-btn {
     <main class="popup-window" id="popupWindow">
       <header class="titlebar">
         <div class="titlebar-left">
-          <img class="titlebar-sticker" id="titleSticker" src="wonsaem.jpg" alt="원샘">
+          <img class="titlebar-sticker" id="titleSticker" src="wonsaem-face.jpg" alt="원샘">
           <div>
             <div class="titlebar-title">똑똑똑 윈도우 달력</div>
             <div class="titlebar-sub" id="greetingText">오늘도 똑! 기분 좋게 시작해요</div>
@@ -1276,7 +1276,7 @@ html[data-skin="yellow"] .action-btn {
               <div class="day-detail-meta" id="detailLunar">-</div>
               <div id="detailHolidayWrap"></div>
             </div>
-            <img class="day-detail-sticker" id="detailSticker" src="wonsaem.jpg" alt="원샘">
+            <img class="day-detail-sticker" id="detailSticker" src="wonsaem-face.jpg" alt="원샘">
           </div>
         </section>
 
@@ -1397,7 +1397,7 @@ html[data-skin="yellow"] .action-btn {
       <div class="brand-footer-strip">
         <img class="brand-footer-logo" src="ddok-logo.jpg" alt="똑똑똑 미술학원 Smart art Education">
         <div class="brand-footer-char">
-          <img src="wonsaem.jpg" alt="원샘 캐릭터">
+          <img src="wonsaem-face.jpg" alt="원샘 캐릭터">
           <span>원샘과 함께</span>
         </div>
       </div>
@@ -1419,7 +1419,7 @@ html[data-skin="yellow"] .action-btn {
       <span class="clock-time" id="clockTime">오후 6:00</span>
       <span class="clock-date" id="clockDate">2026-12-22</span>
     </div>
-    <img id="clockSticker" src="wonsaem.jpg" alt="원샘">
+    <img id="clockSticker" src="wonsaem-face.jpg" alt="원샘">
   </button>
 </footer>
 
@@ -1644,7 +1644,7 @@ html[data-skin="yellow"] .action-btn {
     if (chime) playChime();
     const t = document.createElement('div');
     t.className = 'toast';
-    t.innerHTML = `<img src="wonsaem.jpg" alt="원샘"><div class="toast-text"><div class="toast-title"></div><div class="toast-body"></div></div>`;
+    t.innerHTML = `<img src="wonsaem-face.jpg" alt="원샘"><div class="toast-text"><div class="toast-title"></div><div class="toast-body"></div></div>`;
     t.querySelector('.toast-title').textContent = title;
     t.querySelector('.toast-body').textContent = body;
     toastWrap.appendChild(t);
