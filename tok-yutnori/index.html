@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>윷놀이</title>
+<script src="qrcode.js"></script>
 <style>
 /*
   Three things this page could be:
@@ -1151,6 +1152,144 @@ h1 {
   transform: translateY(3px);
   box-shadow: 0 1px 0 var(--shadow);
 }
+
+/* QR Remote modal & guest controller screen */
+.qr-box {
+  background: #ffffff;
+  border: 3px solid var(--line);
+  border-radius: 18px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 0 var(--shadow);
+}
+
+.qr-canvas {
+  width: 210px;
+  height: 210px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-canvas img, .qr-canvas svg {
+  width: 210px !important;
+  height: 210px !important;
+  display: block;
+}
+
+.qr-code-pill {
+  font-family: 'Jua', sans-serif;
+  font-size: 16px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: var(--yellow);
+  color: #1A1A22;
+}
+
+.qr-status {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.qr-url {
+  font-size: 11px;
+  color: var(--ink-soft);
+  word-break: break-all;
+  text-align: center;
+  background: #f8f5fb;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 8px;
+  width: 100%;
+}
+
+.remote-screen {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(180deg, #fff6fb 0%, #f0fbff 55%, #fffde6 100%);
+  z-index: 120;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.remote-screen.open {
+  display: flex;
+}
+
+.remote-card {
+  width: 100%;
+  max-width: 360px;
+  background: #ffffff;
+  border: 3px solid var(--line);
+  border-radius: 26px;
+  box-shadow: 0 8px 0 var(--shadow);
+  padding: 22px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.remote-avatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 24px;
+  border: 3px solid var(--line);
+  box-shadow: 0 5px 0 var(--shadow);
+  object-fit: cover;
+  object-position: center 12%;
+  background: #ffffff;
+}
+
+.remote-throw-btn {
+  width: 100%;
+  min-height: 96px;
+  border-radius: 24px;
+  border: 3px solid var(--line);
+  background: linear-gradient(135deg, var(--pink-fill) 0%, #ff33ad 60%, var(--yellow) 100%);
+  color: #ffffff;
+  font-family: 'Jua', sans-serif;
+  font-size: 30px;
+  box-shadow: 0 7px 0 var(--shadow);
+  cursor: pointer;
+  text-shadow: 0 2px 0 rgba(26, 26, 34, 0.45);
+  transition: transform 0.08s ease;
+}
+
+.remote-throw-btn:active {
+  transform: translateY(5px);
+  box-shadow: 0 2px 0 var(--shadow);
+}
+
+.remote-throw-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.remote-result-pill {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 2.5px solid var(--line);
+  background: var(--yellow);
+  color: #1A1A22;
+  font-family: 'Jua', sans-serif;
+  font-size: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 </style>
 </head>
 <body>
@@ -1168,6 +1307,7 @@ h1 {
     </div>
   </div>
   <div class="top-actions">
+    <button class="icon-btn" id="qrBtn" type="button" style="background:var(--yellow);">QR</button>
     <button class="icon-btn" id="rulesBtn" type="button">규칙</button>
     <button class="icon-btn" id="newGameBtn" type="button">새 게임</button>
   </div>
@@ -1291,6 +1431,34 @@ h1 {
 </div>
 
 <!-- Rules Modal -->
+<div class="modal-backdrop" id="qrModal">
+  <div class="modal-card">
+    <h2 style="text-align:center;">📱 QR로 윷 던지기</h2>
+    <div class="qr-box">
+      <div class="qr-canvas" id="qrCanvas"></div>
+      <div class="qr-code-pill" id="qrRoomPill">방 번호: ----</div>
+      <div class="qr-status" id="qrStatusText">다른 사람이 스마트폰으로 QR을 찍으면<br>바로 윷을 던질 수 있어요!</div>
+      <div class="qr-url" id="qrUrlText"></div>
+    </div>
+    <button class="primary-btn" id="copyQrUrlBtn" type="button">링크 복사</button>
+    <button class="icon-btn" id="closeQrBtn" type="button">닫기 (연결은 유지돼요)</button>
+  </div>
+</div>
+
+<!-- Guest Remote Controller Screen (when opened via ?remote=XXXX) -->
+<div class="remote-screen" id="remoteScreen">
+  <div class="remote-card">
+    <img class="remote-avatar" src="wonsaem-face.jpg" alt="원쌤">
+    <div style="font-family:'Jua',sans-serif;font-size:26px;line-height:1.15;">똑똑똑 윷 던지기!</div>
+    <div class="qr-code-pill" id="remoteRoomBadge">방 번호: ----</div>
+    <input id="remoteNameInput" type="text" maxlength="10" placeholder="내 이름 (예: 민지)" style="width:100%;height:46px;padding:0 12px;border:2.5px solid var(--line);border-radius:14px;font-size:16px;font-weight:700;text-align:center;">
+    <button class="remote-throw-btn" id="remoteThrowBtn" type="button">🎲 윷 던지기!</button>
+    <div class="remote-result-pill" id="remoteResultPill">준비 완료! 눌러서 던져 보세요</div>
+    <div class="qr-status" id="remoteStatus">화면과 실시간으로 연결돼 있어요</div>
+    <img src="ddok-logo.jpg" alt="똑똑똑 미술학원" style="max-width:190px;width:100%;height:auto;border-radius:8px;border:1.5px solid var(--line);padding:3px;background:#fff;">
+  </div>
+</div>
+
 <div class="modal-backdrop" id="rulesModal">
   <div class="modal-card">
     <h2>윷놀이 규칙</h2>
@@ -1866,7 +2034,7 @@ h1 {
   }
 
   function doThrow() {
-    if (!canThrowNow()) return;
+    if (!canThrowNow()) return null;
     playClack(360, 0.07);
     const { s, val } = rollSticks();
     lastSticks = s;
@@ -1886,11 +2054,12 @@ h1 {
         rolls = [];
         nextTurn();
       }, 900);
-      return;
+      return val;
     }
 
     saveState();
     render();
+    return val;
   }
 
   function handlePieceSelect(pieceId) {
@@ -2141,6 +2310,191 @@ h1 {
   // Initial render
   renderSticks(false);
   render();
+
+  // ---- QR Remote Controller (via 똑똑똑.com relay.php) ----
+  const RELAY_BASE = (/(^|\.)xn--b71baa\.com$/.test(location.hostname) ? location.origin : 'https://www.xn--b71baa.com') + '/g/relay/relay.php';
+  const relayUrl = (topic) => `${RELAY_BASE}?t=${encodeURIComponent(topic)}`;
+  const urlParams = new URLSearchParams(location.search);
+  const remoteRoomParam = urlParams.get('remote');
+
+  function sendRelay(topic, payload) {
+    return fetch(relayUrl(topic), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).catch(() => {});
+  }
+
+  function pollRelay(topic, onMsg) {
+    let cursor = '';
+    let stopped = false;
+    let timer = null;
+    function tick() {
+      if (stopped) return;
+      const q = cursor ? `&after=${encodeURIComponent(cursor)}` : '&since=1';
+      fetch(`${relayUrl(topic)}${q}&_=${Date.now()}`, { cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .then(d => {
+          if (d && d.c) cursor = String(d.c);
+          if (d && Array.isArray(d.msgs)) {
+            d.msgs.forEach(raw => {
+              try { onMsg(JSON.parse(raw)); } catch (_) {}
+            });
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!stopped) timer = setTimeout(tick, document.hidden ? 1500 : 450);
+        });
+    }
+    tick();
+    return () => { stopped = true; clearTimeout(timer); };
+  }
+
+  if (remoteRoomParam && /^[a-z0-9]{4,12}$/i.test(remoteRoomParam)) {
+    // Guest Remote Controller Mode
+    const room = remoteRoomParam.toLowerCase();
+    const topic = `yut-${room}`;
+    const remoteScreen = document.getElementById('remoteScreen');
+    const remoteRoomBadge = document.getElementById('remoteRoomBadge');
+    const remoteNameInput = document.getElementById('remoteNameInput');
+    const remoteThrowBtn = document.getElementById('remoteThrowBtn');
+    const remoteResultPill = document.getElementById('remoteResultPill');
+    const remoteStatus = document.getElementById('remoteStatus');
+
+    remoteScreen.classList.add('open');
+    remoteRoomBadge.textContent = `방 번호: ${room.toUpperCase()}`;
+    remoteNameInput.value = localStorage.getItem('yut_remote_name') || '';
+
+    const clientId = 'g' + Math.random().toString(36).slice(2, 8);
+    const sendJoin = () => {
+      const name = remoteNameInput.value.trim() || '손님';
+      sendRelay(topic, { type: 'join', id: clientId, name, ts: Date.now() });
+    };
+    sendJoin();
+
+    pollRelay(topic, (msg) => {
+      if (msg && msg.type === 'result') {
+        const who = msg.by ? `${msg.by}님 ` : '';
+        remoteResultPill.textContent = `🎉 ${who}${msg.label}!`;
+        remoteStatus.textContent = msg.note || '메인 보드에 반영됐어요!';
+      } else if (msg && msg.type === 'busy') {
+        remoteResultPill.textContent = '잠깐만요!';
+        remoteStatus.textContent = msg.note || '지금은 말을 움직일 차례예요.';
+      }
+    });
+
+    remoteThrowBtn.onclick = () => {
+      const name = remoteNameInput.value.trim() || '손님';
+      localStorage.setItem('yut_remote_name', name);
+      remoteThrowBtn.disabled = true;
+      remoteResultPill.textContent = '슝~! 윷을 던졌어요!';
+      playClack(380, 0.08);
+      sendRelay(topic, { type: 'throw', id: clientId, name, ts: Date.now() })
+        .finally(() => {
+          setTimeout(() => { remoteThrowBtn.disabled = false; }, 900);
+        });
+    };
+    return;
+  }
+
+  // Host QR Modal logic
+  const qrBtn = document.getElementById('qrBtn');
+  const qrModal = document.getElementById('qrModal');
+  const closeQrBtn = document.getElementById('closeQrBtn');
+  const copyQrUrlBtn = document.getElementById('copyQrUrlBtn');
+  const qrCanvas = document.getElementById('qrCanvas');
+  const qrRoomPill = document.getElementById('qrRoomPill');
+  const qrStatusText = document.getElementById('qrStatusText');
+  const qrUrlText = document.getElementById('qrUrlText');
+
+  let hostRoom = sessionStorage.getItem('yut_host_room') || '';
+  if (!/^[a-z0-9]{4,8}$/.test(hostRoom)) {
+    hostRoom = String(Math.floor(1000 + Math.random() * 9000));
+    sessionStorage.setItem('yut_host_room', hostRoom);
+  }
+  const hostTopic = `yut-${hostRoom}`;
+  const connectedGuests = new Set();
+  let stopHostPoll = null;
+
+  function buildRemoteUrl() {
+    const isHttp = /^https?:$/i.test(location.protocol);
+    const base = isHttp
+      ? `${location.origin}${location.pathname}`
+      : 'https://xn--b71baa.com/y/';
+    return `${base}?remote=${hostRoom}`;
+  }
+
+  function renderQrCode(text) {
+    qrCanvas.innerHTML = '';
+    if (typeof window.qrcode === 'function') {
+      try {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(text);
+        qr.make();
+        qrCanvas.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+        return;
+      } catch (_) {}
+    }
+    qrCanvas.textContent = text;
+  }
+
+  function ensureHostPolling() {
+    if (stopHostPoll) return;
+    stopHostPoll = pollRelay(hostTopic, (msg) => {
+      if (!msg || !msg.type) return;
+      if (msg.type === 'join' && msg.id) {
+        connectedGuests.add(msg.id);
+        qrStatusText.textContent = `지금 ${connectedGuests.size}명이 QR로 연결돼 있어요!`;
+        return;
+      }
+      if (msg.type === 'throw') {
+        if (msg.id) connectedGuests.add(msg.id);
+        const by = (msg.name || '손님').slice(0, 12);
+        if (winner !== null) {
+          sendRelay(hostTopic, { type: 'busy', by, note: '게임이 끝났어요! 새 게임을 눌러 주세요.' });
+          return;
+        }
+        if (mode === 'ai' && turn === 1) {
+          sendRelay(hostTopic, { type: 'busy', by, note: '지금은 원쌤 차례예요!' });
+          return;
+        }
+        if (!canThrowNow()) {
+          sendRelay(hostTopic, { type: 'busy', by, note: '지금은 보드에서 말을 움직일 차례예요!' });
+          return;
+        }
+        const val = doThrow();
+        if (val !== null) {
+          const label = `${ROLL_NAMES[val]} (${val > 0 ? '+' + val : val})`;
+          statusMsg.textContent = `📱 ${by}님이 ${label}을(를) 던졌어요!`;
+          qrStatusText.textContent = `방금 ${by}님이 ${label} 던짐! (${connectedGuests.size}명 연결)`;
+          sendRelay(hostTopic, { type: 'result', by, label, note: `${teamLabel(turn)} 차례에서 반영됐어요!` });
+        }
+      }
+    });
+  }
+
+  qrBtn.onclick = () => {
+    const url = buildRemoteUrl();
+    qrRoomPill.textContent = `방 번호: ${hostRoom}`;
+    qrUrlText.textContent = url;
+    renderQrCode(url);
+    ensureHostPolling();
+    qrModal.classList.add('open');
+  };
+
+  closeQrBtn.onclick = () => qrModal.classList.remove('open');
+
+  copyQrUrlBtn.onclick = () => {
+    const url = buildRemoteUrl();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => {
+        copyQrUrlBtn.textContent = '복사 완료!';
+        setTimeout(() => { copyQrUrlBtn.textContent = '링크 복사'; }, 1400);
+      }).catch(() => {});
+    }
+  };
+
   if (!customNames[0]) {
     openSetupModal(true);
   } else if (mode === 'ai' && turn === 1 && winner === null) {
