@@ -545,13 +545,13 @@ h1 {
 }
 
 .bench-token {
-  width: 30px;
-  height: 30px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  border: 2px solid var(--line);
+  border: 2.5px solid var(--line);
   color: #FFF;
   font-family: 'Jua', sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -568,8 +568,13 @@ h1 {
 }
 .bench-token.selectable {
   cursor: pointer;
-  box-shadow: 0 0 0 3px var(--yellow), 0 3px 0 var(--shadow);
-  transform: scale(1.1);
+  box-shadow: 0 0 0 4px var(--yellow), 0 4px 0 var(--shadow);
+  animation: benchBob 0.8s ease-in-out infinite;
+}
+
+@keyframes benchBob {
+  0%, 100% { transform: scale(1.06) translateY(0); }
+  50% { transform: scale(1.14) translateY(-4px); }
 }
 
 /* Yut Stick Tray */
@@ -1431,18 +1436,29 @@ h1 {
       chip.className = `roll-chip${idx === selectedRollIdx ? ' selected' : ''}`;
       chip.textContent = `${ROLL_NAMES[r]} (${r > 0 ? '+' + r : r})`;
       chip.onclick = () => {
-        if (aiBusy) return;
+        if (aiBusy || winner !== null) return;
+        const alreadySelected = (idx === selectedRollIdx);
         selectedRollIdx = idx;
         selectedPieceId = null;
+        if (alreadySelected && !(mode === 'ai' && turn === 1)) {
+          const movs = getMovablePieces(turn, r);
+          const allBench = movs.length > 0 && movs.every(p => p.pos === -1);
+          if (allBench || movs.length === 1) {
+            executeMove(movs[0].id, idx);
+            return;
+          }
+        }
         render();
       };
       rollsQueue.appendChild(chip);
     });
 
     const isHumanTurn = !(mode === 'ai' && turn === 1) && winner === null;
-    const movableSet = (isHumanTurn && activeRoll !== undefined)
-      ? new Set(getMovablePieces(turn, activeRoll).map(p => p.id))
-      : new Set();
+    const movableList = (isHumanTurn && activeRoll !== undefined)
+      ? getMovablePieces(turn, activeRoll)
+      : [];
+    const movableSet = new Set(movableList.map(p => p.id));
+    const allMovableAreBench = movableList.length > 0 && movableList.every(p => p.pos === -1);
 
     // Render benches
     [p0Bench, p1Bench].forEach((benchEl, t) => {
@@ -1489,10 +1505,12 @@ h1 {
       tokenLayer.appendChild(el);
     });
 
-    // Render destination target if a piece is selected
+    // Render destination target if a piece is selected, or auto-preview when all movable pieces are on the bench
     targetsGroup.innerHTML = '';
-    if (isHumanTurn && selectedPieceId && activeRoll !== undefined) {
-      const sp = pieces.find(p => p.id === selectedPieceId);
+    if (isHumanTurn && activeRoll !== undefined) {
+      const sp = selectedPieceId
+        ? pieces.find(p => p.id === selectedPieceId)
+        : (allMovableAreBench ? movableList[0] : (movableList.length === 1 ? movableList[0] : null));
       if (sp) {
         const dest = computeDestination(sp.pos, sp.prev, activeRoll);
         if (dest) {
@@ -1516,6 +1534,8 @@ h1 {
       statusMsg.textContent = '똑순이가 생각 중이에요...';
     } else if (canThrowNow()) {
       statusMsg.textContent = `${teamLabel(turn)} 차례! 윷을 던져 주세요.`;
+    } else if (rolls.length > 0 && allMovableAreBench) {
+      statusMsg.textContent = `${ROLL_NAMES[activeRoll]}! 깜빡이는 말이나 도착 칸을 눌러 출발하세요!`;
     } else if (rolls.length > 0) {
       statusMsg.textContent = `${ROLL_NAMES[activeRoll]}! 움직일 말을 눌러 주세요.`;
     }
